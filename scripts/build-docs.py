@@ -329,7 +329,7 @@ in sidebar order, <kbd>⇧⌘[</kbd>/<kbd>⇧⌘]</kbd> cycle.</p>
   <tr><td><code>SCOPE_PORT</code></td><td>only in a task thread: the first of the task's ten ports</td></tr>
 </table>
 <p>Stopping a thread (<kbd>⌘.</kbd>) leaves its row greyed with an exit toast for ten seconds — long enough to
-relaunch or read the status. Turn on <b>Close exited threads</b> in Settings to have them disappear instead;
+relaunch or read the status. Turn on <b>Close exited threads</b> in Settings to have them disappear instead (an orchestrator always stays);
 <kbd>⌘Z</kbd> or <kbd>⇧⌘T</kbd> undoes a close for thirty seconds, Edit ▸ Undo for five minutes. A stopped thread stays stopped across a restart; only the ones still running
 when Scope went down come back on their own (<b>Relaunch running threads when Scope opens</b>, same section),
 and an agent brought back mid-turn is asked to continue its work (<b>Ask agents to continue after a restart</b>).</p>
@@ -397,10 +397,10 @@ branch, pull requests and their checks, threads, the opening of each brief. It t
 <code>scope thread send</code>, and a task it creates lands in the topic. It is never created on its own, so a topic
 nobody opens costs nothing. Once open, it hears from Scope only about the topic's milestones — a pull request merged,
 every task delivered — through the <b>Topic milestone</b> automatic action, with its hourly cap; never about each turn
-of each task. A topic keeps its row while its orchestrator is open, even with no task left. Once the topic has no
-open task, Scope puts the orchestrator away — never while it works, waits for you, has a report you have not read, is
-on screen, or was used in the last half hour. Nothing is lost: <b>Open Orchestrator</b> (or <b>Reopen Orchestrator</b>
-in the palette, when the topic's row is gone) resumes the same conversation, as it does after you close it yourself.</p>
+of each task. Scope never closes an orchestrator on its own: a topic keeps its row while its orchestrator is open,
+even with no open task left, and the thread stays usable until you close it — or an agent asks to, with
+<code>scope thread close</code>. Nothing is lost then either: <b>Open Orchestrator</b> (or <b>Reopen Orchestrator</b>
+in the palette, when the topic's row is gone) resumes the same conversation.</p>
 
 <h3 id="attempts">Several attempts at one brief</h3>
 <p>When the best approach is uncertain, run the brief more than once. The <b>Attempts</b> stepper of the New Task

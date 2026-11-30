@@ -116,10 +116,9 @@ extension AppModel {
             engine.relaunches[id] = nil
             engine.attempts[id] = nil
             engine.stuck[id] = nil
-            // A topic orchestrator left without tasks is looked at again: never closed here — this turn just ended, and
-            // its report is unread (`TopicOrchestration.hold`) — but the notices held while it worked go out now.
+            // The milestones the gate held while a topic's orchestrator worked go out now.
             if session.placement.topicKey != nil {
-                Task { [weak self] in await self?.closeIdleTopicOrchestrators(in: session.record.scopeID) }
+                Task { [weak self] in self?.noticeTopicMilestones(in: session.record.scopeID) }
             }
         case .turnFailed:
             noteFailedTurn(event, session: session)

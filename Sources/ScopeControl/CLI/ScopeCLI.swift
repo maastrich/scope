@@ -48,7 +48,7 @@ public enum ScopeCLI {
       scope thread stop <id>              stop the thread's process (the row stays)
       scope thread restart <id> [--force] restart a Claude Code thread's session, same conversation
                                           (loads new MCP servers, settings, skills; --force mid-turn)
-      scope thread close <id>             hang it up and remove it
+      scope thread close <id>             hang it up and remove it (Scope never closes an orchestrator itself)
       scope thread send <id> <text>       type <text> into it and press ↩ (--no-enter to leave it on the line);
                                           from a thread, the message says which thread sent it; --wait then
                                           waits for its answer as thread wait would (--timeout <s>)

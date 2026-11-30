@@ -340,7 +340,7 @@ extension AppModel {
         for record in changed {
             task(record.id)?.update(record: record)
         }
-        for scope in Set(changed.map(\.scopeID)) { await closeIdleTopicOrchestrators(in: scope) }
+        for scope in Set(changed.map(\.scopeID)) { noticeTopicMilestones(in: scope) }
         return changed
     }
 
@@ -782,7 +782,7 @@ extension AppModel {
             forgetUndo(id: "task:\(task.id.rawValue)")
         }
         reportOutcome(outcome, task: task, mode: mode, notice: notice)
-        await closeIdleTopicOrchestrators(in: task.scopeID)
+        noticeTopicMilestones(in: task.scopeID)
         Task { await collectGarbage() }
         return outcome
     }
