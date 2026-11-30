@@ -67,8 +67,12 @@ public struct ThreadRecord: Codable, Sendable, Equatable, Identifiable {
     /// thread has been asked to go on — or not, for a reason — so one interruption asks once.
     public var interruptedTurn: Date?
     /// The topic this thread orchestrates (`TopicOrchestration`): one per topic of a scope, opened on demand from the
-    /// topic's row, filed under it, closed when the topic has no open task left. `nil` for every other thread.
+    /// topic's row, filed under it, there until someone closes it. `nil` for every other thread.
     public var topic: String?
+
+    /// A thread that drives other work — a topic's orchestrator, or the scope's own. Scope never closes one on its
+    /// own, whatever happens to its tasks or its process: only the user, or an agent asking for it, does.
+    public var isOrchestrator: Bool { topic != nil || resident == .orchestrator }
 
     public init(
         id: ThreadID = .generate(),

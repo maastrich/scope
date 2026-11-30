@@ -4,7 +4,7 @@ import ScopeCore
 @testable import ScopeControl
 @testable import ScopeTasks
 
-/// A topic's orchestrator: what it is told, when it hears from Scope, when it goes (`TopicOrchestration`).
+/// A topic's orchestrator: what it is told, when it hears from Scope, and that Scope never closes it (`TopicOrchestration`).
 @Suite struct TopicOrchestrationTests {
     static let opened = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -85,51 +85,37 @@ import ScopeCore
         #expect(TopicOrchestration.Milestone.delivered(tasks: ["b", "a"]).key == "delivered:a,b")
     }
 
-    // MARK: Putting away
+    // MARK: Never closed by Scope
 
-    static let quiet = TopicOrchestration.quietBeforeClosing
-
-    static func standing(openTasks: Int = 0, working: Bool = false, waitingOnUser: Bool = false, pendingMessages: Bool = false,
-                         unread: Bool = false, watched: Bool = false, idleFor: TimeInterval = quiet) -> TopicOrchestration.Standing {
-        .init(openTasks: openTasks, working: working, waitingOnUser: waitingOnUser, pendingMessages: pendingMessages,
-              unread: unread, watched: watched, lastActivity: opened.addingTimeInterval(-idleFor))
+    /// Scope has no rule that puts an orchestrator away: the brief says so, and says who does.
+    @Test func theBriefSaysScopeNeverClosesIt() {
+        let brief = TopicOrchestration.brief(topic: "auth", scope: "acme", tasks: [])
+        #expect(brief.contains("Scope never closes this thread on its own"))
+        #expect(!brief.contains("puts it away"))
     }
 
-    @Test func itGoesOnceItsTopicIsEmptyAndTheUserIsDoneWithIt() {
-        #expect(TopicOrchestration.hold(Self.standing(), now: Self.opened) == nil)
-        #expect(TopicOrchestration.hold(Self.standing(openTasks: 1), now: Self.opened) == .openTasks)
+    /// A topic's orchestrator and the scope's own are the threads Scope keeps whatever the preferences say
+    /// (*Close exited threads*); an ordinary thread and the resident terminal are not.
+    @Test func orchestratorsAreTheThreadsScopeNeverCloses() {
+        #expect(Self.orchestrator("auth").isOrchestrator)
+        var resident = Self.orchestrator(nil)
+        #expect(!resident.isOrchestrator)
+        resident.resident = .orchestrator
+        #expect(resident.isOrchestrator)
+        resident.resident = .terminal
+        #expect(!resident.isOrchestrator)
     }
 
-    @Test func workAndOwedAnswersHoldIt() {
-        #expect(TopicOrchestration.hold(Self.standing(working: true), now: Self.opened) == .working)
-        #expect(TopicOrchestration.hold(Self.standing(waitingOnUser: true), now: Self.opened) == .waitingOnUser)
-        #expect(TopicOrchestration.hold(Self.standing(pendingMessages: true), now: Self.opened) == .pendingMessages)
-    }
-
-    /// The incident: the last task archived, the orchestrator answered Scope's last notice, and was closed within a
-    /// second of that answer. The turn that just ended holds it — unread, and too recent — however long ago a person typed.
-    @Test func theReportOfTheLastMergeIsNotClosedUnderTheReader() {
-        #expect(TopicOrchestration.hold(Self.standing(unread: true, idleFor: 0.6), now: Self.opened) == .unread)
-        #expect(TopicOrchestration.hold(Self.standing(idleFor: 0.6), now: Self.opened) == .recentActivity)
-        // Unread stays unread: a day later it is still there to be read.
-        #expect(TopicOrchestration.hold(Self.standing(unread: true, idleFor: 86_400), now: Self.opened) == .unread)
-    }
-
-    /// The user goes on talking to it after the last archive: neither while it is on screen nor between two messages.
-    @Test func aConversationWithTheUserHoldsIt() {
-        #expect(TopicOrchestration.hold(Self.standing(watched: true, idleFor: 86_400), now: Self.opened) == .watched)
-        #expect(TopicOrchestration.hold(Self.standing(idleFor: Self.quiet - 1), now: Self.opened) == .recentActivity)
-        #expect(TopicOrchestration.hold(Self.standing(idleFor: Self.quiet), now: Self.opened) == nil)
-    }
-
-    /// One that waited on the user at the last archive is looked at again later: answered, read and left alone, it goes.
-    @Test func oneThatWaitedGoesOnceAnsweredAndLeftAlone() {
-        var standing = Self.standing(waitingOnUser: true, idleFor: 3 * Self.quiet)
-        #expect(TopicOrchestration.hold(standing, now: Self.opened) == .waitingOnUser)
-        standing.waitingOnUser = false
-        standing.lastActivity = Self.opened
-        #expect(TopicOrchestration.hold(standing, now: Self.opened.addingTimeInterval(60)) == .recentActivity)
-        #expect(TopicOrchestration.hold(standing, now: Self.opened.addingTimeInterval(Self.quiet)) == nil)
+    /// With every task archived the milestones still come — the last merge, the topic delivered — and the
+    /// orchestrator is there to hear them: nothing closes it in between.
+    @Test func milestonesStillComeOnceEveryTaskIsArchived() {
+        let merged = Self.opened.addingTimeInterval(60)
+        let milestones = TopicOrchestration.milestones([
+            .init(task: "a", pullRequests: [Self.pr(1, "merged", mergedAt: merged)], archived: true),
+            .init(task: "b", pullRequests: [Self.pr(2, "merged", mergedAt: merged)], archived: true),
+        ], since: Self.opened)
+        #expect(milestones.count == 3)
+        #expect(milestones.last == .delivered(tasks: ["a", "b"]))
     }
 
     // MARK: Closed orchestrators

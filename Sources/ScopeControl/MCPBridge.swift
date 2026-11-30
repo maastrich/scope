@@ -411,7 +411,7 @@ public enum MCPBridge {
         MCPTool(
             name: "scope_thread_close",
             title: "Close a thread",
-            description: "Hangs up a thread and removes it from Scope. Refused for a scope's orchestrator and terminal, which Scope keeps; stop those instead. Another agent's thread is its work: close it only when asked to.",
+            description: "Hangs up a thread and removes it from Scope. Refused for a scope's orchestrator and terminal, which Scope keeps; stop those instead. A topic's orchestrator goes only this way or by the user's hand: Scope never closes one on its own, even when its topic has no open task left. Another agent's thread is its work: close it only when asked to.",
             schema: #"{"type":"object","properties":{"thread":{"type":"string","description":"Thread id."}},"required":["thread"],"additionalProperties":false}"#,
             readOnly: false,
             destructive: true

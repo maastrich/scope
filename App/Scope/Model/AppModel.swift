@@ -228,7 +228,7 @@ final class AppModel {
     @ObservationIgnored var setupRuns: [TaskID: (token: UUID, run: Task<Void, Never>)] = [:]
     /// The 30-minute garbage collection loop (`startGarbageCollection`).
     @ObservationIgnored var garbageCollector: Task<Void, Never>?
-    @ObservationIgnored var topicOrchestratorSweep: Task<Void, Never>?
+    @ObservationIgnored var topicMilestoneWatch: Task<Void, Never>?
     /// The checkpoint waiting to be taken for a task, after a turn ended (`AppModel+Checkpoints`); a turn ending in
     /// the meantime replaces it.
     @ObservationIgnored var checkpointJobs: [TaskID: Task<Void, Never>] = [:]
@@ -732,7 +732,7 @@ final class AppModel {
         await autoRelaunchThreads(orphans: restore.orphans, skippedOnce: skipAutoRelaunch)
         startFollowingVibeIsland()
         startGarbageCollection()
-        startTopicOrchestratorSweep()
+        startTopicMilestoneWatch()
         startPullRequestRefresh()
         startSchedules()
         startPortScanning()
@@ -1460,7 +1460,7 @@ final class AppModel {
 
     /// A live exit keeps the tab (greyed, ring dot) and shows a toast for 10 s (Relaunch / Details);
     /// the thread stays until the user closes it. With `autoCloseExitedThreads` the tab goes at once and
-    /// the record is deleted when the toast goes. Exits caused by `close` or by quitting keep their own paths.
+    /// the record is deleted when the toast goes — except an orchestrator's, which always stays. Exits caused by `close` or by quitting keep their own paths.
     private func threadExited(_ session: ThreadSession, status: ExitStatus) {
         dropDeliveries(for: session)
         if status.isExecFailure {
@@ -1478,7 +1478,8 @@ final class AppModel {
             residentExited(session, status: status, requested: requested)
             return
         }
-        let autoClose = autoCloseExitedThreads
+        // An orchestrator is never closed by Scope: its tab stays, greyed, to be relaunched or closed by the user.
+        let autoClose = autoCloseExitedThreads && !session.record.isOrchestrator
         if autoClose { detach(session) }
         let notice = ThreadExitNotice(record: session.record, profile: session.profile,
                                       status: status, lastTitle: session.terminalTitle, closesThread: autoClose)

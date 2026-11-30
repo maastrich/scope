@@ -7,8 +7,9 @@ import ScopeCore
 /// Built on the resident threads' model (`ResidentRole`) without being one: residents exist in every scope from the
 /// start, an orchestrator only once someone opens it from the topic's row. Nothing runs, costs or wakes until then.
 /// It is told about the topic's milestones only — a pull request merged, every task delivered — through the acting
-/// triggers' gate and caps (`ActingTrigger.topic`), never about each turn of each task. It closes once the topic has
-/// no open task left. Pure decisions here; the app gathers the facts and acts.
+/// triggers' gate and caps (`ActingTrigger.topic`), never about each turn of each task. Scope never closes it: it
+/// stays, under its topic's row, until the user — or an agent asking with `scope thread close` — closes it, even
+/// once the topic has no open task left. Pure decisions here; the app gathers the facts and acts.
 public enum TopicOrchestration {
     /// What the orchestrator is told about one task of its topic.
     public struct TaskFacts: Sendable, Equatable {
@@ -54,8 +55,8 @@ public enum TopicOrchestration {
         - New work in the topic: `scope task new "<brief>" --topic "\(topic)"`.
         - Scope tells you when a pull request of the topic merges and when every task is delivered — nothing else; \
         do not poll. Answer the user when they ask, and act on those notices when there is something to do.
-        - Once the topic has no open task left and the user is done with this thread, Scope puts it away; \
-        opening the topic's orchestrator again resumes this conversation.
+        - Scope never closes this thread on its own, even once the topic has no open task left: it stays until \
+        the user closes it, and opening the topic's orchestrator again then resumes this conversation.
 
         \(report(topic: topic, tasks: tasks))
         """
@@ -144,64 +145,9 @@ public enum TopicOrchestration {
         if delivered, recent { result.append(.delivered(tasks: counted.map(\.task))) }
         return result
     }
-
-    // MARK: Putting away
-
-    /// What Scope looks at before putting an orchestrator away.
-    public struct Standing: Sendable, Equatable {
-        /// The open tasks of its topic.
-        public var openTasks: Int
-        /// A turn is in progress.
-        public var working: Bool
-        /// It asked the user something and has no answer yet.
-        public var waitingOnUser: Bool
-        /// Messages are queued for it.
-        public var pendingMessages: Bool
-        /// Its last turn ended and the user has not looked at the result.
-        public var unread: Bool
-        /// The user has it on screen.
-        public var watched: Bool
-        /// The latest sign of life: a person typing in it, the end of a turn, a launch.
-        public var lastActivity: Date
-
-        public init(openTasks: Int, working: Bool = false, waitingOnUser: Bool = false, pendingMessages: Bool = false,
-                    unread: Bool = false, watched: Bool = false, lastActivity: Date) {
-            self.openTasks = openTasks
-            self.working = working
-            self.waitingOnUser = waitingOnUser
-            self.pendingMessages = pendingMessages
-            self.unread = unread
-            self.watched = watched
-            self.lastActivity = lastActivity
-        }
-    }
-
-    /// Why an orchestrator stays.
-    public enum Hold: String, Sendable, Equatable {
-        case openTasks, working, waitingOnUser, pendingMessages, unread, watched, recentActivity
-    }
-
-    /// How long an orchestrator without tasks must have been left alone before Scope puts it away. The end of a turn
-    /// counts as activity, so its last report — the recap of a delivered topic — is never closed under the reader.
-    public static let quietBeforeClosing: TimeInterval = 30 * 60
-
-    /// Why the orchestrator stays, or `nil` when Scope may put it away: its topic has no open task left (archived,
-    /// closed, or filed elsewhere), it is doing nothing and owes nothing, the user has read its last answer, is not
-    /// looking at it, and nobody — person or turn — touched it for `quiet`. Closing at the end of the turn that
-    /// answered the last merge threw away a report nobody had read, and a conversation the user was still having.
-    public static func hold(_ standing: Standing, now: Date, quiet: TimeInterval = quietBeforeClosing) -> Hold? {
-        if standing.openTasks > 0 { return .openTasks }
-        if standing.working { return .working }
-        if standing.waitingOnUser { return .waitingOnUser }
-        if standing.pendingMessages { return .pendingMessages }
-        if standing.unread { return .unread }
-        if standing.watched { return .watched }
-        if now.timeIntervalSince(standing.lastActivity) < quiet { return .recentActivity }
-        return nil
-    }
 }
 
-/// The orchestrators that were closed, kept so that opening a topic's orchestrator again resumes its conversation
+/// The orchestrators that were closed — by the user or by an agent asking for it, never by Scope itself — kept so that opening a topic's orchestrator again resumes its conversation
 /// instead of starting a blank one: the record carries the driver session to resume. One per topic of a scope, the
 /// newest `limit` only — a driver does not keep its sessions forever either.
 public struct RetiredOrchestrators: Codable, Sendable, Equatable {

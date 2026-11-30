@@ -170,7 +170,7 @@ private struct GeneralSettingsView: View {
             SettingsSection("Threads") {
                 Toggle("Close exited threads automatically after 10 s", isOn: preference(\.autoCloseExitedThreads))
                     .toggleStyle(.scope)
-                Text("Off: an exited thread stays in the sidebar until you close it.")
+                Text("Off: an exited thread stays in the sidebar until you close it. An orchestrator always stays.")
                     .font(.scopeCaption)
                     .foregroundStyle(Ink.secondary)
                 Toggle("Relaunch running threads when Scope opens", isOn: preference(\.autoRelaunchThreads))
