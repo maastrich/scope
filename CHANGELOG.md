@@ -11,6 +11,14 @@ Entries are generated from [Conventional Commits](https://www.conventionalcommit
 Changes merged to `main` but not released yet: `git cliff --unreleased`.
 `scripts/release.sh` inserts the next version section below this one.
 
+## [0.38.2](https://github.com/maastrich/scope/releases/tag/v0.38.2) - 2026-12-09
+
+### Fixed
+
+- drop a finished sub-agent from the sidebar after 3 s instead of 90 ([#140](https://github.com/maastrich/scope/pull/140)) by @maastrich
+
+**Full Changelog**: https://github.com/maastrich/scope/compare/v0.38.1...v0.38.2
+
 ## [0.38.1](https://github.com/maastrich/scope/releases/tag/v0.38.1) - 2026-11-30
 
 ### Fixed
