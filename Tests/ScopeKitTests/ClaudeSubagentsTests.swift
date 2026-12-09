@@ -320,7 +320,7 @@ import Testing
         subagents.apply(Self.facts(F.postToolUseSync, at: Self.t0.addingTimeInterval(1)))
         subagents.apply(Self.facts(F.postToolUseAsync, at: Self.t0.addingTimeInterval(2)))
         let ended = try #require(subagents.agent("a0000000000000002")?.endedAt)
-        #expect(subagents.sidebar(now: ended.addingTimeInterval(10), alive: true).agents.map(\.id) == ["a0000000000000002", "a0000000000000001"])
+        #expect(subagents.sidebar(now: ended.addingTimeInterval(1), alive: true).agents.map(\.id) == ["a0000000000000002", "a0000000000000001"])
         #expect(subagents.nextSidebarChange(after: ended) == ended.addingTimeInterval(ClaudeSubagents.linger))
         let later = ended.addingTimeInterval(ClaudeSubagents.linger + 1)
         #expect(subagents.sidebar(now: later, alive: true).agents.map(\.id) == ["a0000000000000001"])
@@ -335,6 +335,32 @@ import Testing
         let crowded = subagents.sidebar(now: later, alive: true)
         #expect(crowded.agents.count == ClaudeSubagents.sidebarLimit)
         #expect(crowded.more == 7 - ClaudeSubagents.sidebarLimit)
+    }
+
+    /// However it ended, a sub-agent is gone from the sidebar a few seconds later, and still in the list the
+    /// inspector and `thread read` draw from.
+    @Test func anEndedSubagentLeavesTheSidebarHoweverItEnded() throws {
+        #expect(ClaudeSubagents.linger <= 5)
+        for (status, state) in [("completed", ClaudeSubagents.State.completed), ("failed", .failed), ("killed", .stopped)] {
+            var subagents = ClaudeSubagents()
+            subagents.apply(Self.facts(F.sessionStart("startup")))
+            subagents.apply(Self.facts(F.postToolUseAsync, at: Self.t0.addingTimeInterval(1)))
+            #expect(subagents.sidebar(now: Self.t0.addingTimeInterval(3600), alive: true).agents.map(\.id) == ["a0000000000000001"])
+            let ended = Self.t0.addingTimeInterval(60)
+            var notification = ClaudeTaskNotification(taskID: "a0000000000000001", at: ended)
+            notification.status = status
+            subagents.apply([.taskNotification(notification)])
+            #expect(subagents.agents.first?.state == state)
+            #expect(subagents.sidebar(now: ended.addingTimeInterval(1), alive: true).agents.count == 1)
+            #expect(subagents.sidebar(now: ended.addingTimeInterval(ClaudeSubagents.linger), alive: true).agents.isEmpty)
+            #expect(subagents.agents.count == 1)
+        }
+        // Interrupted: the session ended under it.
+        var subagents = ClaudeSubagents()
+        subagents.apply(Self.facts(F.postToolUseAsync, at: Self.t0))
+        subagents.apply(Self.facts(#"{"hook_event_name":"SessionEnd","session_id":"s1"}"#, at: Self.t0.addingTimeInterval(60)))
+        #expect(subagents.agents.first?.state == .interrupted)
+        #expect(subagents.sidebar(now: Self.t0.addingTimeInterval(60 + ClaudeSubagents.linger), alive: true).agents.isEmpty)
     }
 
     @Test func pathsBesideTheSessionTranscript() {

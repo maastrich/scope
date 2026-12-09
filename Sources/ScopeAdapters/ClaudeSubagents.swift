@@ -253,14 +253,16 @@ public struct ClaudeSubagents: Sendable, Equatable {
 
     // MARK: Sidebar
 
-    /// How long a finished sub-agent stays under its thread in the sidebar.
-    public static let linger: TimeInterval = 90
+    /// How long a finished sub-agent stays under its thread in the sidebar: the time to see its dot turn, and for a
+    /// report that turns out to be an interim one (`isInterim`) to put it back to running without the row blinking.
+    /// No longer: a thread that fans out would keep a pile of finished rows; the Subagents card lists them all.
+    public static let linger: TimeInterval = 3
     /// Most sub-agent rows under one thread.
     public static let sidebarLimit = 4
 
     /// The sub-agents the sidebar hangs under the thread, oldest launch first: the running ones, then those that
-    /// finished within `linger`, at most `sidebarLimit`; `more` counts the running ones left out. None once the
-    /// thread's process is gone: the inspector still lists them.
+    /// ended — finished, failed, stopped or interrupted alike — within `linger`, at most `sidebarLimit`; `more`
+    /// counts the running ones left out. None once the thread's process is gone: the inspector still lists them.
     public func sidebar(now: Date, alive: Bool) -> (agents: [Agent], more: Int) {
         guard alive else { return ([], 0) }
         let running = agents.filter(\.state.isRunning)
