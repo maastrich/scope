@@ -4,8 +4,8 @@ import ScopeControl
 import ScopeCore
 
 /// The sub-agents of a Claude Code thread, hung under its row (or under its task's row when the task row stands for
-/// the thread): the ones running, and for `ClaudeSubagents.linger` the ones that just finished
-/// (`ClaudeSubagents.sidebar`). One compact line each — what it was asked to do, and its state as the one trailing
+/// the thread): the ones running, and for the few seconds of `ClaudeSubagents.linger` the ones that just ended
+/// (`ClaudeSubagents.sidebar`) — a finished sub-agent leaves the sidebar and stays in the Subagents card. One compact line each — what it was asked to do, and its state as the one trailing
 /// dot — like every other row since PR 84: no glyph in front, nothing that pushes the dot off the edge. A click
 /// selects the thread and opens the Subagents card on that sub-agent; nothing here stops one.
 ///
