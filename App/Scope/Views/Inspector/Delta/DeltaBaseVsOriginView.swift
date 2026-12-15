@@ -13,11 +13,15 @@ struct DeltaBaseVsOriginView: View {
                     HStack(spacing: 6) {
                         Text(repo.repo.sandboxLabel(scopeName: task.record.scopeName))
                             .font(.system(size: 12, weight: .semibold))
-                        Spacer()
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 4)
                         if let delta = repo.delta {
                             Text("↑\(delta.ahead) ahead · ↓\(delta.behind) behind")
                                 .font(.scopeValue)
                                 .foregroundStyle(Ink.secondary)
+                                .lineLimit(1)
+                                .fixedSize()
                         }
                     }
                     .padding(.horizontal, 14)
@@ -59,6 +63,7 @@ struct DeltaBaseVsOriginView: View {
                     Text(commit.shortSHA)
                         .font(.scopeValue)
                         .foregroundStyle(Ink.tertiary)
+                        .fixedSize()
                     Text(commit.subject)
                         .font(.scopeRow)
                         .lineLimit(1)

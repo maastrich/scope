@@ -11,7 +11,7 @@ struct HistorySection: View {
         CollapsibleSection(section: .history, bodyHeight: bodyHeight, unavailable: "no repository", sash: sash) {
             if let head = model.base.commits.first {
                 HStack(spacing: 6) {
-                    Text(head.short).font(.scopeValue)
+                    Text(head.short).font(.scopeValue).fixedSize()
                     Text(head.subject).truncationMode(.tail)
                     Text("· \(head.date.formatted(.relative(presentation: .named)))")
                         .foregroundStyle(Ink.tertiary)
@@ -54,6 +54,7 @@ struct BaseHistoryView: View {
                         Text(commit.short)
                             .font(.scopeValue)
                             .foregroundStyle(Color.accentColor)
+                            .fixedSize()
                         Text(commit.subject)
                             .font(.system(size: 12))
                             .lineLimit(1)

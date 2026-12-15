@@ -46,15 +46,17 @@ struct CollapsibleSection<Summary: View, Accessories: View, Actions: View, Conte
                         content
                     } else {
                         ScrollView(.vertical) {
+                            // Held to the card: a row asking for more would otherwise widen the scroll view, which
+                            // centres it and cuts every row of the card on both sides.
                             content
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                                 .onGeometryChange(for: Double.self) { Double($0.size.height) } action: { onNatural($0) }
                         }
                         .scrollBounceBehavior(.basedOnSize)
                     }
                 }
                 .frame(height: bodyHeight, alignment: .top)
-                .frame(maxWidth: .infinity)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .clipped()
                 // On screen while open and while the inspector shows: what the time spent in a section means.
                 .onAppear { Usage.opened(usageArea, label: section.title) }
@@ -89,7 +91,7 @@ struct CollapsibleSection<Summary: View, Accessories: View, Actions: View, Conte
         .padding(.leading, 10)
         .padding(.trailing, 10)
         .frame(height: InspectorSectionLayout.headerHeight)
-        .frame(maxWidth: .infinity)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .background(Surface.panel)
         .onHover { hovering = $0 }
         .help(available ? help : "")
@@ -249,6 +251,8 @@ struct HeaderChipButtonStyle: ButtonStyle {
                 .font(.scopeCaption)
                 .foregroundStyle(Ink.primary)
                 .labelStyle(.titleAndIcon)
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 6)
                 .frame(height: 18)
                 .background(configuration.isPressed ? Fill.pressed : (hovering ? Fill.hover : Fill.quiet),

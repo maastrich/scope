@@ -32,28 +32,32 @@ struct TryBanner: View {
                         .foregroundStyle(Ink.secondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                if busy {
-                    ScopeSpinner(size: 10)
-                } else {
-                    Button {
-                        run("refresh") { try await model.refreshTry(task) }
-                    } label: {
-                        Label("Refresh", systemImage: "arrow.clockwise")
+                    // Under the sentence, not beside it: in the inspector's width the buttons left it a few letters.
+                    if busy {
+                        ScopeSpinner(size: 10)
+                    } else {
+                        HStack(spacing: 6) {
+                            Button {
+                                run("refresh") { try await model.refreshTry(task) }
+                            } label: {
+                                Label("Refresh", systemImage: "arrow.clockwise")
+                            }
+                            .buttonStyle(.headerChip)
+                            .help("Move your checkout to the current head of \(task.branch)")
+                            .usageID("\(placement).try-refresh", label: "Refresh my checkout")
+                            Button {
+                                run("put back") { try await model.putBack(task) }
+                            } label: {
+                                Label("Put back", systemImage: "arrow.uturn.backward")
+                            }
+                            .buttonStyle(.headerChip)
+                            .help("Back on \(sessions.map(\.previousLabel).joined(separator: ", ")), with your uncommitted changes")
+                            .usageID("\(placement).try-put-back", label: "Put my checkout back")
+                        }
+                        .padding(.top, 4)
                     }
-                    .buttonStyle(.headerChip)
-                    .help("Move your checkout to the current head of \(task.branch)")
-                    .usageID("\(placement).try-refresh", label: "Refresh my checkout")
-                    Button {
-                        run("put back") { try await model.putBack(task) }
-                    } label: {
-                        Label("Put back", systemImage: "arrow.uturn.backward")
-                    }
-                    .buttonStyle(.headerChip)
-                    .help("Back on \(sessions.map(\.previousLabel).joined(separator: ", ")), with your uncommitted changes")
-                    .usageID("\(placement).try-put-back", label: "Put my checkout back")
                 }
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)

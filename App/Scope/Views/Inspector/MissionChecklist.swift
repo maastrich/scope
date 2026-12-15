@@ -83,6 +83,8 @@ struct MilestoneRow: View {
                         Text(exit)
                             .font(.scopeCaption)
                             .foregroundStyle(Color("WarningText"))
+                            .lineLimit(1)
+                            .fixedSize()
                     }
                 }
             }

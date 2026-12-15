@@ -116,6 +116,7 @@ private struct ReportRow: View {
                 Text("· deliverable")
                     .font(.scopeCaption)
                     .foregroundStyle(Ink.tertiary)
+                    .hiddenWhenCramped()
             }
             Spacer(minLength: 4)
             HStack(spacing: 4) {
@@ -133,6 +134,7 @@ private struct ReportRow: View {
             Button("Read") { model.readReport(of: task) }
                 .buttonStyle(.plain)
                 .font(.scopeCaption)
+                .fixedSize()
                 .foregroundStyle(Color.accentColor)
                 .help("Read \(report.name) in the reading column")
                 .usageID("inspector.artifacts.read-report", label: "Read the report")
@@ -158,10 +160,12 @@ private struct KeptDeliverableRow: View {
             Text("· kept at archive")
                 .font(.scopeCaption)
                 .foregroundStyle(Ink.tertiary)
+                .hiddenWhenCramped()
             Spacer(minLength: 0)
             Button("Read") { model.readDeliverable(of: task) }
                 .buttonStyle(.plain)
                 .font(.scopeCaption)
+                .fixedSize()
                 .foregroundStyle(Color.accentColor)
                 .help(TaskBriefExcerpt.keptHelp(kept))
                 .usageID("inspector.artifacts.read-deliverable", label: "Read the deliverable")
@@ -267,9 +271,11 @@ private struct WrittenFilesGroup: View {
                     .font(.scopeMicro)
                     .tracking(0.4)
                     .foregroundStyle(Ink.tertiary)
+                    .lineLimit(1)
                 Text("· outside the repo diff")
                     .font(.scopeCaption)
                     .foregroundStyle(Ink.tertiary)
+                    .hiddenWhenCramped()
                 Spacer(minLength: 0)
             }
             .padding(.top, 6)
@@ -543,6 +549,7 @@ private struct TaskCheckpointRow: View {
                         Text("turn \(turn)")
                             .font(.scopeCaption)
                             .foregroundStyle(Ink.tertiary)
+                            .fixedSize()
                     }
                 }
                 Text(checkpoint.headline)
@@ -552,37 +559,42 @@ private struct TaskCheckpointRow: View {
                     .truncationMode(.tail)
             }
             Spacer(minLength: 0)
-            // Always in the hierarchy (keyboard focus and VoiceOver reach them); revealed on hover.
-            HStack(spacing: 8) {
-                Button {
-                    Task { await model.readCheckpointDiff(checkpoint, of: task) }
-                } label: {
-                    Image(systemName: "plus.forwardslash.minus").font(.system(size: 12))
+            // The buttons take the place of the counts on hover, as in the Environment card's rows. Always in the
+            // hierarchy (keyboard focus and VoiceOver reach them).
+            ZStack(alignment: .trailing) {
+                DeltaCounts(additions: checkpoint.additions, deletions: checkpoint.deletions)
+                    .opacity(hovering ? 0 : 1)
+                HStack(spacing: 8) {
+                    Button {
+                        Task { await model.readCheckpointDiff(checkpoint, of: task) }
+                    } label: {
+                        Image(systemName: "plus.forwardslash.minus").font(.system(size: 12))
+                    }
+                    .help("Show diff — this checkpoint against the sandbox now, in the reading column")
+                    .accessibilityLabel("Show the diff of checkpoint \(checkpoint.number)")
+                    .usageID("task.checkpoint-diff", label: "Show a checkpoint's diff")
+                    Button {
+                        Task { await model.restoreCheckpointFromUI(checkpoint, of: task) }
+                    } label: {
+                        Image(systemName: "arrow.uturn.backward").font(.system(size: 12))
+                    }
+                    .help("Restore files — the sandbox files as this checkpoint had them; the branch stays, and the files as they are now become a checkpoint first")
+                    .accessibilityLabel("Restore the files of checkpoint \(checkpoint.number)")
+                    .usageID("task.checkpoint-restore", label: "Restore a checkpoint's files")
+                    Button {
+                        Task { await model.branchFromCheckpoint(checkpoint, of: task) }
+                    } label: {
+                        Image(systemName: "arrow.triangle.branch").font(.system(size: 12))
+                    }
+                    .help("Branch from here — creates \(task.branch)-cp\(checkpoint.number) at this checkpoint, without checking it out")
+                    .accessibilityLabel("Branch from checkpoint \(checkpoint.number)")
+                    .usageID("task.checkpoint-branch", label: "Branch from a checkpoint")
                 }
-                .help("Show diff — this checkpoint against the sandbox now, in the reading column")
-                .accessibilityLabel("Show the diff of checkpoint \(checkpoint.number)")
-                .usageID("task.checkpoint-diff", label: "Show a checkpoint's diff")
-                Button {
-                    Task { await model.restoreCheckpointFromUI(checkpoint, of: task) }
-                } label: {
-                    Image(systemName: "arrow.uturn.backward").font(.system(size: 12))
-                }
-                .help("Restore files — the sandbox files as this checkpoint had them; the branch stays, and the files as they are now become a checkpoint first")
-                .accessibilityLabel("Restore the files of checkpoint \(checkpoint.number)")
-                .usageID("task.checkpoint-restore", label: "Restore a checkpoint's files")
-                Button {
-                    Task { await model.branchFromCheckpoint(checkpoint, of: task) }
-                } label: {
-                    Image(systemName: "arrow.triangle.branch").font(.system(size: 12))
-                }
-                .help("Branch from here — creates \(task.branch)-cp\(checkpoint.number) at this checkpoint, without checking it out")
-                .accessibilityLabel("Branch from checkpoint \(checkpoint.number)")
-                .usageID("task.checkpoint-branch", label: "Branch from a checkpoint")
+                .buttonStyle(.iconTight)
+                .foregroundStyle(Ink.secondary)
+                .opacity(hovering ? 1 : 0)
+                .allowsHitTesting(hovering)
             }
-            .buttonStyle(.iconTight)
-            .foregroundStyle(Ink.secondary)
-            .opacity(hovering ? 1 : 0)
-            DeltaCounts(additions: checkpoint.additions, deletions: checkpoint.deletions)
         }
         .padding(.horizontal, 6)
         .frame(height: 30)

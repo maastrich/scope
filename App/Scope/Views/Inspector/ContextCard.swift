@@ -376,6 +376,7 @@ struct CardGroupLabel: View {
                 .font(.scopeMicro)
                 .tracking(0.4)
                 .foregroundStyle(Ink.tertiary)
+                .lineLimit(1)
             if let count {
                 Text("\(count)")
                     .font(.system(size: 10).monospacedDigit())
