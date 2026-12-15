@@ -8,6 +8,8 @@ import ScopeTasks
 struct PullRequestChecksLabel: View {
     let checks: PullRequest.Checks
     let checkedAt: Date?
+    /// Off where the width is short: the tooltip still tells how old the reading is.
+    var showsAge = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -15,7 +17,7 @@ struct PullRequestChecksLabel: View {
             HStack(spacing: 4) {
                 Text("\(PullRequestStyle.glyph(checks)) \(caption)")
                     .foregroundStyle(stale ? PullRequestStyle.neutral : PullRequestStyle.color(checks))
-                if let checkedAt {
+                if showsAge, let checkedAt {
                     Text("· \(PullRequestFreshness.age(since: checkedAt, now: context.date))")
                         .foregroundStyle(Ink.tertiary)
                 }

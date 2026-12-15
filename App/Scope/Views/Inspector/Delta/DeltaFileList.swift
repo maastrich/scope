@@ -144,20 +144,25 @@ struct DeltaFileList: View {
                 Text(repo.repo.sandboxLabel(scopeName: task.record.scopeName))
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
+                    .truncationMode(.middle)
                 Spacer(minLength: 4)
                 Text(shown == delta.files.count ? "\(delta.files.count) \(delta.files.count == 1 ? "file" : "files")" : "\(shown) of \(delta.files.count) files")
                     .font(.scopeCaption)
                     .foregroundStyle(Ink.tertiary)
+                    .hiddenWhenCramped(priority: -2)
                 let counts = model.delta.viewedCounts(in: repo)
                 if counts.viewed > 0 || counts.changed > 0 {
                     Text("· \(counts.viewed) viewed")
                         .font(.scopeCaption)
                         .foregroundStyle(Ink.tertiary)
+                        .hiddenWhenCramped()
                 }
                 if counts.changed > 0 {
                     Text("· \(counts.changed) changed")
                         .font(.scopeCaption)
                         .foregroundStyle(Color(nsColor: .systemOrange))
+                        .lineLimit(1)
+                        .fixedSize()
                         .help("Viewed, then touched again by the agent")
                 }
                 DeltaCounts(additions: delta.summary.additions, deletions: delta.summary.deletions)
@@ -189,6 +194,8 @@ struct DeltaFileList: View {
                 Text("changed")
                     .font(.scopeCaption)
                     .foregroundStyle(Color(nsColor: .systemOrange))
+                    .lineLimit(1)
+                    .fixedSize()
                     .help(Self.changedHelp(state))
             }
             DeltaCounts(additions: file.additions, deletions: file.deletions)
@@ -275,6 +282,7 @@ struct FilePathLabel: View {
                     .foregroundStyle(Ink.tertiary)
                     .lineLimit(1)
                     .truncationMode(.head)
+                    .hiddenWhenCramped(minimum: 30, priority: 0)
             }
         }
         .help(path)

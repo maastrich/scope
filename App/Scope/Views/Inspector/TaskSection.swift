@@ -30,6 +30,7 @@ struct InspectorSubjectBand: View {
                         .foregroundStyle(Ink.tertiary)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                        .hiddenWhenCramped(minimum: 30, priority: 0)
                     TaskTokenBadge(task: task)
                     if let hint = task.archiveHint {
                         ArchiveHintChip(task: task, hint: hint)
@@ -139,17 +140,28 @@ struct TaskVersionSummary: View {
 
     var body: some View {
         let facts = TaskVersionFacts(task: task)
+        // Short of width, the count of commits goes first, then the lag: a setup running or failed is what to know.
+        ViewThatFits(in: .horizontal) {
+            row(facts, ahead: true, behind: true)
+            row(facts, ahead: false, behind: true)
+            row(facts, ahead: false, behind: false)
+        }
+    }
+
+    private func row(_ facts: TaskVersionFacts, ahead: Bool, behind: Bool) -> some View {
         HStack(spacing: 6) {
             Text(task.branch)
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(Color.accentColor)
                 .truncationMode(.middle)
-            if facts.ahead > 0 {
+                // What the row needs of the branch to fit; it takes all that is left.
+                .frame(minWidth: 0, idealWidth: 60)
+            if ahead, facts.ahead > 0 {
                 Text("↑\(facts.ahead)")
                     .font(.scopeValue)
                     .fixedSize()
             }
-            if facts.behind > 0 {
+            if behind, facts.behind > 0 {
                 Text("base behind \(facts.behind)")
                     .foregroundStyle(Color("WarningText"))
                     .fixedSize()
@@ -179,62 +191,83 @@ struct TaskVersionStrip: View {
 
     var body: some View {
         let facts = TaskVersionFacts(task: task)
-        let lead = facts.lead
-        let ahead = facts.ahead
-        let behind = facts.behind
-        HStack(spacing: 6) {
-            Text(task.branch)
-                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
-                .foregroundStyle(Color.accentColor)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .layoutPriority(1)
-                .help(task.branch)
-            if let base = lead?.upstreamBranch {
-                Text("from")
-                    .font(.scopeCaption)
-                    .foregroundStyle(Ink.tertiary)
-                Text(base)
-                    .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundStyle(Ink.secondary)
-                    .lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .frame(height: 18)
-                    .background(Fill.quiet, in: RoundedRectangle(cornerRadius: 4))
-                    .help("The task branch is measured against \(lead?.upstream ?? base)")
+        // The branch on a line of its own when the rest does not fit beside it whole.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                branch
+                origin(facts)
             }
-            if let sha = lead?.mergeBase {
-                Text("@")
-                    .font(.scopeCaption)
-                    .foregroundStyle(Ink.tertiary)
-                Text(String(sha.prefix(7)))
-                    .font(.scopeValue)
-                    .foregroundStyle(Ink.secondary)
-                    .help("Merge-base: the base as it was when the task forked — \(sha)")
+            .frame(height: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                branch
+                HStack(spacing: 6) { origin(facts) }
             }
-            Spacer(minLength: 4)
-            if ahead > 0 {
-                Text("↑\(ahead)")
-                    .font(.scopeValue)
-                    .foregroundStyle(Ink.secondary)
-                    .help("\(ahead) \(ahead == 1 ? "commit" : "commits") on the task branch since the base")
-            }
-            if behind > 0 {
-                Text("base behind \(behind)")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(Color("WarningText"))
-                    .padding(.horizontal, 6)
-                    .frame(height: 18)
-                    .background(Color("WarningText").opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
-                    .help("The base gained \(behind) \(behind == 1 ? "commit" : "commits") since the task forked; see Changes ▸ Base vs origin")
-            }
+            .padding(.vertical, 4)
         }
         .padding(.horizontal, 6)
-        .frame(height: 24)
         .background(Color.accentColor.opacity(0.06), in: RoundedRectangle(cornerRadius: 5))
         .padding(.horizontal, -6)
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+
+    private var branch: some View {
+        Text(task.branch)
+            .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+            .foregroundStyle(Color.accentColor)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .help(task.branch)
+    }
+
+    /// `from main @ abc1234      ↑3  base behind 2`: the base's name is the one part that may be cut.
+    @ViewBuilder
+    private func origin(_ facts: TaskVersionFacts) -> some View {
+        let lead = facts.lead
+        if let base = lead?.upstreamBranch {
+            Text("from")
+                .font(.scopeCaption)
+                .foregroundStyle(Ink.tertiary)
+                .fixedSize()
+            Text(base)
+                .font(.system(size: 10.5, design: .monospaced))
+                .foregroundStyle(Ink.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .padding(.horizontal, 6)
+                .frame(height: 18)
+                .background(Fill.quiet, in: RoundedRectangle(cornerRadius: 4))
+                .help("The task branch is measured against \(lead?.upstream ?? base)")
+        }
+        if let sha = lead?.mergeBase {
+            Text("@")
+                .font(.scopeCaption)
+                .foregroundStyle(Ink.tertiary)
+                .fixedSize()
+            Text(String(sha.prefix(7)))
+                .font(.scopeValue)
+                .foregroundStyle(Ink.secondary)
+                .fixedSize()
+                .help("Merge-base: the base as it was when the task forked — \(sha)")
+        }
+        Spacer(minLength: 4)
+        if facts.ahead > 0 {
+            Text("↑\(facts.ahead)")
+                .font(.scopeValue)
+                .foregroundStyle(Ink.secondary)
+                .fixedSize()
+                .help("\(facts.ahead) \(facts.ahead == 1 ? "commit" : "commits") on the task branch since the base")
+        }
+        if facts.behind > 0 {
+            Text("base behind \(facts.behind)")
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(Color("WarningText"))
+                .fixedSize()
+                .padding(.horizontal, 6)
+                .frame(height: 18)
+                .background(Color("WarningText").opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+                .help("The base gained \(facts.behind) \(facts.behind == 1 ? "commit" : "commits") since the task forked; see Changes ▸ Base vs origin")
+        }
     }
 }
 
@@ -266,72 +299,80 @@ struct TaskRepoRow: View {
                     .help("A worktree of \(repoName) on \(repo.branch), beside the task's sandbox")
             }
             Spacer(minLength: 0)
-            // Always in the hierarchy (keyboard focus and VoiceOver reach them); revealed on hover.
-            HStack(spacing: 8) {
-                if repo.isSecondary {
+            // The buttons take the place of the facts on hover: a room of their own, always empty, cost the name its
+            // letters. Always in the hierarchy (keyboard focus and VoiceOver reach them).
+            ZStack(alignment: .trailing) {
+                HStack(spacing: 8) {
+                    Text(stateCaption)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(stateIsWarning ? AnyShapeStyle(Color("WarningText")) : AnyShapeStyle(.secondary))
+                        .lineLimit(1)
+                        .fixedSize()
+                    DeltaCounts(additions: summary?.additions ?? 0, deletions: summary?.deletions ?? 0)
+                }
+                .opacity(hovering ? 0 : 1)
+                HStack(spacing: 8) {
+                    if repo.isSecondary {
+                        Button {
+                            Task { _ = await model.newThread(in: task.scopeID, taskID: task.id, branch: repo.branch) }
+                        } label: {
+                            Image(systemName: "terminal")
+                                .font(.system(size: 12))
+                        }
+                        .buttonStyle(.iconTight)
+                        .foregroundStyle(Ink.secondary)
+                        .help("New Thread on \(repo.branch)")
+                        .accessibilityLabel("New thread on \(repo.branch)")
+                        .usageID("inspector.task.branch-thread", label: "New thread on a task branch")
+                        Button {
+                            model.removeBranchFromUI(repo, of: task)
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12))
+                        }
+                        .buttonStyle(.iconTight)
+                        .foregroundStyle(Ink.secondary)
+                        .help("Remove Branch — the worktree goes, uncommitted changes saved first; the branch stays")
+                        .accessibilityLabel("Remove the worktree on \(repo.branch)")
+                        .usageID("inspector.task.branch-remove", label: "Remove a branch from the task")
+                    } else if canRemoveRepo {
+                        Button {
+                            model.removeRepoFromUI(repo, of: task)
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12))
+                        }
+                        .buttonStyle(.iconTight)
+                        .foregroundStyle(Ink.secondary)
+                        .help("Remove Repository — its worktrees go, uncommitted changes saved first; the branch stays")
+                        .accessibilityLabel("Remove \(repoName) from the task")
+                        .usageID("inspector.task.repo-remove", label: "Remove a repository from the task")
+                    }
                     Button {
-                        Task { _ = await model.newThread(in: task.scopeID, taskID: task.id, branch: repo.branch) }
+                        model.openInEditorOrCopy(path: repo.sandboxPath)
                     } label: {
-                        Image(systemName: "terminal")
+                        Image(systemName: "chevron.left.forwardslash.chevron.right")
                             .font(.system(size: 12))
                     }
                     .buttonStyle(.iconTight)
                     .foregroundStyle(Ink.secondary)
-                    .help("New Thread on \(repo.branch)")
-                    .accessibilityLabel("New thread on \(repo.branch)")
-                    .usageID("inspector.task.branch-thread", label: "New thread on a task branch")
+                    .help("Open in Editor (⌥-click copies the path)")
+                    .accessibilityLabel("Open \(repoName) in Editor")
                     Button {
-                        model.removeBranchFromUI(repo, of: task)
+                        model.showInspector(.delta)
+                        model.showDiff(model.delta.orderedFiles.first { $0.repo == repo.sandboxKey })
                     } label: {
-                        Image(systemName: "xmark")
+                        Image(systemName: "plus.forwardslash.minus")
                             .font(.system(size: 12))
                     }
                     .buttonStyle(.iconTight)
                     .foregroundStyle(Ink.secondary)
-                    .help("Remove Branch — the worktree goes, uncommitted changes saved first; the branch stays")
-                    .accessibilityLabel("Remove the worktree on \(repo.branch)")
-                    .usageID("inspector.task.branch-remove", label: "Remove a branch from the task")
-                } else if canRemoveRepo {
-                    Button {
-                        model.removeRepoFromUI(repo, of: task)
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12))
-                    }
-                    .buttonStyle(.iconTight)
-                    .foregroundStyle(Ink.secondary)
-                    .help("Remove Repository — its worktrees go, uncommitted changes saved first; the branch stays")
-                    .accessibilityLabel("Remove \(repoName) from the task")
-                    .usageID("inspector.task.repo-remove", label: "Remove a repository from the task")
+                    .help("See Changes (⌘D)")
+                    .accessibilityLabel("See the changes of \(repoName)")
                 }
-                Button {
-                    model.openInEditorOrCopy(path: repo.sandboxPath)
-                } label: {
-                    Image(systemName: "chevron.left.forwardslash.chevron.right")
-                        .font(.system(size: 12))
-                }
-                .buttonStyle(.iconTight)
-                .foregroundStyle(Ink.secondary)
-                .help("Open in Editor (⌥-click copies the path)")
-                .accessibilityLabel("Open \(repoName) in Editor")
-                Button {
-                    model.showInspector(.delta)
-                    model.showDiff(model.delta.orderedFiles.first { $0.repo == repo.sandboxKey })
-                } label: {
-                    Image(systemName: "plus.forwardslash.minus")
-                        .font(.system(size: 12))
-                }
-                .buttonStyle(.iconTight)
-                .foregroundStyle(Ink.secondary)
-                .help("See Changes (⌘D)")
-                .accessibilityLabel("See the changes of \(repoName)")
+                .opacity(hovering ? 1 : 0)
+                .allowsHitTesting(hovering)
             }
-            .opacity(hovering ? 1 : 0)
-            Text(stateCaption)
-                .font(.system(size: 10.5))
-                .foregroundStyle(stateIsWarning ? AnyShapeStyle(Color("WarningText")) : AnyShapeStyle(.secondary))
-                .lineLimit(1)
-            DeltaCounts(additions: summary?.additions ?? 0, deletions: summary?.deletions ?? 0)
             Circle()
                 .fill(dotColor)
                 .frame(width: 8, height: 8)
@@ -423,5 +464,8 @@ struct DeltaCounts: View {
             }
         }
         .font(.system(size: size, design: .monospaced))
+        // A count is read whole: in a row short of width, a name gives way, never a digit to the next line.
+        .lineLimit(1)
+        .fixedSize()
     }
 }

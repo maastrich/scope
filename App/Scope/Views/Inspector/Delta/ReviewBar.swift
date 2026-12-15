@@ -19,6 +19,7 @@ struct ReviewBar: View {
                 Label(count == 1 ? "1 comment" : "\(count) comments", systemImage: "text.bubble")
             }
             .buttonStyle(.scopeGhost)
+            .fixedSize()
             .help("List, edit and delete the comments")
             .usageID("review-comments", label: "Review comments")
             .popover(isPresented: $showsList, arrowEdge: .top) {
@@ -42,12 +43,14 @@ struct ReviewBar: View {
                         Button(model.displayTitle(for: session)) { send(to: session.id) }
                     }
                 }
+                .fixedSize()
                 .help("Paste the review into one of the task's threads")
             } else {
                 Button("Send Review") {
                     if let only = live.first { send(to: only.id) }
                 }
                 .buttonStyle(.scopePrimary)
+                .fixedSize()
                 .disabled(live.isEmpty || count == 0)
                 .help(live.isEmpty ? "No thread of this task is running" : "Paste the review into \(model.displayTitle(for: live[0]))")
             }

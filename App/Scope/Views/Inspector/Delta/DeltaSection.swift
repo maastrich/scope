@@ -75,6 +75,7 @@ struct DeltaSection: View {
                     Text("no changes").foregroundStyle(Ink.tertiary)
                 } else {
                     Text("\(summary.files) \(summary.files == 1 ? "file" : "files")")
+                        .hiddenWhenCramped()
                     DeltaCounts(additions: summary.additions, deletions: summary.deletions)
                 }
             } else {

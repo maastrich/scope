@@ -123,17 +123,20 @@ struct TaskPullRequestPanel: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             if check.awaitingReplacement {
-                Text("replaced, new run starting")
-                    .font(.scopeCaption)
-                    .foregroundStyle(Ink.tertiary)
-                    .lineLimit(1)
-                    .layoutPriority(-1)
+                // Whole, in the words that fit; the name gives way to the short ones.
+                ViewThatFits(in: .horizontal) {
+                    Text("replaced, new run starting").fixedSize()
+                    Text("replaced").fixedSize()
+                }
+                .font(.scopeCaption)
+                .foregroundStyle(Ink.tertiary)
+                .layoutPriority(-1)
             } else if check.state == .cancelled {
                 Text("cancelled")
                     .font(.scopeCaption)
                     .foregroundStyle(Ink.tertiary)
                     .lineLimit(1)
-                    .layoutPriority(-1)
+                    .fixedSize()
             }
             Spacer(minLength: 4)
             if check.state == .failing {

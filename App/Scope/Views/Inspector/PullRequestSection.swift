@@ -47,8 +47,11 @@ struct PullRequestSection: View {
                     .font(.scopeValue)
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    // Beside Fix Conflicts in a narrow column: `2 PRs…` still counts them, `2…` says nothing.
+                    .hiddenWhenCramped(minimum: 44, priority: 0)
                 if let checkedAt = model.pullRequestCheckedAt(for: task) {
                     PullRequestReadAge(checkedAt: checkedAt)
+                        .hiddenWhenCramped()
                 }
             }
             .help(facts.map { "#\($0.number) \($0.state.rawValue)" }.joined(separator: " · "))
@@ -56,17 +59,28 @@ struct PullRequestSection: View {
             let live = model.livePullRequest(for: task, link: linked)
             let checks = live?.checks ?? .none
             HStack(spacing: 6) {
-                Text(linked.label)
-                    .font(.scopeValue)
-                if let live, live.state != .open {
-                    Text(live.state == .merged ? "merged" : "closed")
-                } else if live == nil, !linked.isOpen {
-                    Text(linked.state ?? "")
-                } else if live?.isDraft == true {
-                    Text("draft")
+                Group {
+                    Text(linked.label)
+                        .font(.scopeValue)
+                    if let live, live.state != .open {
+                        Text(live.state == .merged ? "merged" : "closed")
+                    } else if live == nil, !linked.isOpen {
+                        Text(linked.state ?? "")
+                    } else if live?.isDraft == true {
+                        Text("draft")
+                    }
                 }
+                .fixedSize()
                 if checks != .none {
-                    PullRequestChecksLabel(checks: checks, checkedAt: model.pullRequestCheckedAt(for: task, link: linked))
+                    // The age goes first, then the checks: the number and the state are always there.
+                    ViewThatFits(in: .horizontal) {
+                        PullRequestChecksLabel(checks: checks, checkedAt: model.pullRequestCheckedAt(for: task, link: linked))
+                            .fixedSize()
+                        PullRequestChecksLabel(checks: checks, checkedAt: model.pullRequestCheckedAt(for: task, link: linked), showsAge: false)
+                            .fixedSize()
+                        Color.clear.frame(width: 0, height: 0)
+                    }
+                    .layoutPriority(-1)
                 }
             }
         } else if let issue = task.record.issue {
@@ -92,6 +106,8 @@ struct PullRequestSection: View {
             Text("Issue \(issue.label)")
                 .font(.system(size: 11.5, design: .monospaced))
                 .foregroundStyle(Ink.secondary)
+                .lineLimit(1)
+                .fixedSize()
             Text(issue.title)
                 .font(.scopeCaption)
                 .lineLimit(2)
@@ -203,23 +219,8 @@ struct PullRequestSection: View {
     private func detail(_ task: TaskState, _ linked: LinkedPullRequest) -> some View {
         let live = model.livePullRequest(for: task, link: linked)
         if let live {
-            HStack(spacing: 6) {
-                Text(verbatim: "\(live.headRefName) → \(live.baseRefName)")
-                    .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundStyle(Ink.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(live.author)
-                    .font(.scopeCaption)
-                    .foregroundStyle(Ink.secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                Text("updated \(live.updatedAt, format: .relative(presentation: .named))")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Ink.tertiary)
-                    .lineLimit(1)
-            }
-            .padding(.top, 4)
+            origin(live)
+                .padding(.top, 4)
             lagLine(task)
             if !live.checkRuns.isEmpty {
                 TaskPullRequestPanel(task: task, pullRequest: live, link: linked, layout: .full)
@@ -240,6 +241,49 @@ struct PullRequestSection: View {
         }
     }
 
+    /// `head → base`, the author and the last update: on one line when they fit whole, else the branches on a line of
+    /// their own, where the head is cut in the middle if it must be.
+    private func origin(_ live: PullRequest) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                branches(live)
+                authorAndUpdate(live)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                branches(live)
+                HStack(spacing: 6) { authorAndUpdate(live) }
+            }
+        }
+    }
+
+    private func branches(_ live: PullRequest) -> some View {
+        HStack(spacing: 6) {
+            Text(live.headRefName)
+            Text(verbatim: "→")
+                .fixedSize()
+            Text(live.baseRefName)
+        }
+        .font(.system(size: 10.5, design: .monospaced))
+        .foregroundStyle(Ink.tertiary)
+        .lineLimit(1)
+        .truncationMode(.middle)
+        .help("\(live.headRefName) → \(live.baseRefName)")
+    }
+
+    @ViewBuilder
+    private func authorAndUpdate(_ live: PullRequest) -> some View {
+        Text(live.author)
+            .font(.scopeCaption)
+            .foregroundStyle(Ink.secondary)
+            .lineLimit(1)
+        Spacer(minLength: 4)
+        Text("updated \(live.updatedAt, format: .relative(presentation: .named))")
+            .font(.system(size: 10.5))
+            .foregroundStyle(Ink.tertiary)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
     /// `behind main by 4 · conflicts in 2 files`, as the background pass last measured it, with the hold when the
     /// user set one. Red when conflicts, otherwise the quiet grey of a fact.
     @ViewBuilder
@@ -254,6 +298,7 @@ struct PullRequestSection: View {
                 Spacer(minLength: 0)
                 PullRequestReadAge(checkedAt: lag.repos.values.map(\.checkedAt).min())
                     .font(.system(size: 10.5))
+                    .hiddenWhenCramped()
             }
             .foregroundStyle(lag.hasConflicts ? PullRequestStyle.failing : Ink.secondary)
             .help(lag.conflictedPaths.isEmpty ? "The branch against \(lag.upstream), fetched by the background refresh"
@@ -274,30 +319,58 @@ extension PullRequestSection {
             let tally = PullRequestSet.tally(live.checkRuns)
             let verdict = PullRequestSet.verdict(state: live.state, isDraft: live.isDraft, mergeable: live.mergeable,
                                                  tally: tally, review: live.reviewDecision)
-            let color = Self.color(of: verdict)
-            HStack(spacing: 6) {
-                Image(systemName: Self.glyph(of: verdict))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(color)
-                Text(verdict.label)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(color)
-                    .lineLimit(1)
-                PullRequestReadAge(checkedAt: model.pullRequestCheckedAt(for: task, link: linked))
-                    .font(.system(size: 10.5))
-                    .layoutPriority(-1)
-                Spacer(minLength: 4)
-                if verdict.asksTheAgent, !task.isArchived {
-                    ThreadPicker(task: task, title: "Ask the agent", systemImage: "paperplane", showsTitle: true) { thread in
-                        ask(verdict, of: task, pullRequest: linked, live: live, to: thread)
+            let readAge = PullRequestReadAge(checkedAt: model.pullRequestCheckedAt(for: task, link: linked))
+                .font(.system(size: 10.5))
+                .fixedSize()
+            // The age goes first, then the button takes a line of its own: what it answers is always read whole.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    verdictLabel(verdict)
+                    readAge
+                    Spacer(minLength: 4)
+                    askButton(verdict, task, linked, live)
+                }
+                HStack(spacing: 6) {
+                    verdictLabel(verdict)
+                    Spacer(minLength: 4)
+                    askButton(verdict, task, linked, live)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        verdictLabel(verdict)
+                        readAge
                     }
-                    .fixedSize()
-                    .help(Self.askHelp(verdict))
-                    .usageID("inspector.pull-requests.ask-agent", label: "Ask the agent about the pull request")
+                    askButton(verdict, task, linked, live)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 6)
             .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func verdictLabel(_ verdict: PullRequestSet.Verdict) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: Self.glyph(of: verdict))
+                .font(.system(size: 11, weight: .semibold))
+            Text(verdict.label)
+                .font(.system(size: 11.5, weight: .medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(Self.color(of: verdict))
+        .fixedSize()
+    }
+
+    @ViewBuilder
+    private func askButton(_ verdict: PullRequestSet.Verdict, _ task: TaskState, _ linked: LinkedPullRequest,
+                           _ live: PullRequest) -> some View {
+        if verdict.asksTheAgent, !task.isArchived {
+            ThreadPicker(task: task, title: "Ask the agent", systemImage: "paperplane", showsTitle: true) { thread in
+                ask(verdict, of: task, pullRequest: linked, live: live, to: thread)
+            }
+            .fixedSize()
+            .help(Self.askHelp(verdict))
+            .usageID("inspector.pull-requests.ask-agent", label: "Ask the agent about the pull request")
         }
     }
 
@@ -396,19 +469,27 @@ struct PullRequestList: View {
                         .font(.system(size: 12, weight: .medium))
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    HStack(spacing: 6) {
-                        Text([repoName, link.label].compactMap { $0 }.joined(separator: " "))
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(Ink.secondary)
-                            .lineLimit(1)
-                            .fixedSize()
+                    // Wraps: the counts and the chips go to a second line rather than being squeezed, or pushing the
+                    // card wider than the inspector.
+                    FlowRow(spacing: 6, lineSpacing: 3) {
+                        HStack(spacing: 6) {
+                            if let repoName {
+                                Text(repoName)
+                                    .truncationMode(.middle)
+                            }
+                            Text(link.label)
+                                .fixedSize()
+                        }
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Ink.secondary)
+                        .lineLimit(1)
                         if branched, let head = live?.headRefName ?? link.headRefName {
                             Text(head)
                                 .font(.system(size: 10.5, design: .monospaced))
                                 .foregroundStyle(Ink.tertiary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                                .layoutPriority(-1)
+                                .flowMinimum(60)
                         }
                         if let live, live.additions != nil || live.deletions != nil {
                             DeltaCounts(additions: live.additions ?? 0, deletions: live.deletions ?? 0)
@@ -417,7 +498,6 @@ struct PullRequestList: View {
                             PullRequestChip(text: caption, color: PullRequestStyle.color(tally.checks))
                         }
                         trailing(state: state, live: live, verdict: verdict)
-                        Spacer(minLength: 0)
                     }
                 }
             }

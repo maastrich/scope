@@ -98,7 +98,6 @@ struct BaseSection: View {
                 }
             }
             .help("\(explanation(of: reason)) Pick another to pin it here.")
-            .fixedSize()
             if let behind = model.base.behind, behind > 0 {
                 pullButton(scope: scope, repo: repo)
             }
@@ -182,6 +181,7 @@ struct BaseSection: View {
                     Text(head.short)
                         .font(.scopeValue)
                         .foregroundStyle(Ink.secondary)
+                        .fixedSize()
                     Text(head.subject)
                         .font(.scopeCaption)
                         .foregroundStyle(Ink.secondary)
@@ -218,6 +218,8 @@ struct BaseSection: View {
             Text(behind == 0 ? "up to date" : "behind \(behind)")
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(behind == 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color("WarningText")))
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 6)
                 .frame(height: 18)
                 .background((behind == 0 ? Color.primary : Color("WarningText")).opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
