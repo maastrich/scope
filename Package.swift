@@ -22,7 +22,7 @@ let package = Package(
     dependencies: [
         // The official MCP SDK, used by `scope mcp` only. It is the package's one external dependency;
         // `swift build` fetches it once and every other target stays offline.
-        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "0.9.0"),
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "1.0.0"),
     ],
     targets: [
         .target(
