@@ -91,6 +91,10 @@ public enum ScopeCLI {
       scope task milestone done [<id|slug>] <n|title>
                                           mark a milestone done: Scope runs its validation and records the
                                           verdict; a failure goes to the milestone's thread (--child <id|slug>)
+      scope task verify [<id|slug>]       run the task's checks in its sandbox (default: the caller's own task) and
+                                          record the verdict; the answer carries the log of each failure.
+                                          --add <command> names a check first (repeatable): a command that exits 0
+                                          when the work is done; --no-run only records it
       scope task branch add [<id|slug>] <branch>
                                           a second worktree of a repository of the task, on <branch>, beside its
                                           sandbox (api@fix-login): for a second pull request on the same repo.
@@ -101,11 +105,12 @@ public enum ScopeCLI {
       scope task branch remove [<id|slug>] <branch>
                                           take a secondary worktree out of the task: uncommitted changes saved
                                           first, folder removed, branch kept (--repo when several hold it)
-      scope task remove [<id|slug>] <repo|worktree|pr|issue|topic|milestone> [<which>]
+      scope task remove [<id|slug>] <repo|worktree|pr|issue|topic|milestone|check> [<which>]
                                           take one thing out of the task: a repository (its worktrees go,
                                           changes saved, branch kept), a worktree (its branch), a pull request
                                           (forgotten and ignored from then on, never closed on GitHub), the
-                                          issue, the topic, a milestone (number, id or title)
+                                          issue, the topic, a milestone (number, id or title), a check
+                                          (number, id or command)
       scope task sweep [<id|slug>]        bring the task back to a fresh state: pull requests forgotten,
                                           added worktrees and repositories removed, branches recreated on the
                                           base (--keep-branches leaves them); everything saved first. Lists
@@ -191,6 +196,9 @@ public enum ScopeCLI {
                                     none — Scope groups related tasks, a task made from yours included)
       --deliverable <path>          the file the work ends in, relative to the task root or a sandbox; kept with
                                     the threads' last answers at archive (REPORT.md is kept anyway)
+      --verify <command>            what done means: a command that exits 0 when the work is done (the tests, a
+                                    build); repeat for several. The agent runs them with `scope task verify`
+                                    and Scope keeps the verdict
       --attempts <n>                run the brief n ways (2–9): n sibling tasks under one topic, branches
                                     <branch>-a1..n, to compare in Scope and keep one; each counts against the
                                     agents' task budget
@@ -601,6 +609,29 @@ public enum ScopeCLI {
                     throw UsageError(message: "task milestone commands: add, done", usage: usage)
                 }
             }
+            if sub == "verify" {
+                var words: [String] = []
+                var parameters = TaskVerifyParams()
+                let shared = try options(&rest, command: "task verify", positional: { words.append($0) }, specific: { flag, value in
+                    switch flag {
+                    case "--add", "--check":
+                        let command = try value()
+                        guard command.contains(where: { !$0.isWhitespace }) else {
+                            throw UsageError(message: "--add takes the command of a check", usage: usage)
+                        }
+                        parameters.add.append(command)
+                    case "--no-run": parameters.run = false
+                    default: return false
+                    }
+                    return true
+                })
+                guard words.count <= 1 else { throw UsageError(message: "task verify takes one task id or slug at most", usage: usage) }
+                guard parameters.run || !parameters.add.isEmpty else {
+                    throw UsageError(message: "task verify --no-run needs a check to record: --add <command>", usage: usage)
+                }
+                parameters.task = words.first
+                return .call(.taskVerify(parameters), shared)
+            }
             if sub == "branch" {
                 let verb = rest.first
                 rest = rest.dropFirst()
@@ -827,7 +858,7 @@ public enum ScopeCLI {
                                                         children: children)), shared)
             }
             guard sub == "new" else {
-                throw UsageError(message: "task commands: new, show, archive, close, restore, rebase, branch, remove, sweep, checkpoints, restore-checkpoint, topic, milestone", usage: usage)
+                throw UsageError(message: "task commands: new, show, archive, close, restore, rebase, branch, remove, sweep, checkpoints, restore-checkpoint, topic, milestone, verify", usage: usage)
             }
             var prompt: [String] = []
             var parameters = TaskNewParams(prompt: "")
@@ -857,6 +888,7 @@ public enum ScopeCLI {
                 case "--no-thread": parameters.openThread = false
                 case "--no-setup": parameters.runSetup = false
                 case "--mission": parameters.mission = true
+                case "--verify", "--check": parameters.checks.append(try value())
                 default: return false
                 }
                 return true

@@ -381,9 +381,17 @@ public enum CLIRenderer {
         } else {
             lines += pullRequestLines(task.pullRequests)
         }
+        if let stage = result.stage { lines.append("stage       \(stage)") }
         lines.append("created     \(time(task.createdAt))")
         if let archived = task.archivedAt { lines.append("archived    \(time(archived))") }
         if let closed = task.closedAt { lines.append("closed      \(time(closed))") }
+        if let checks = result.checks, !checks.isEmpty {
+            lines += ["", "done when:"]
+            for (index, check) in checks.enumerated() {
+                lines.append("  \(index + 1). [\(check.state)] \(check.command)"
+                             + (check.ranAt.map { " — \(check.exit ?? check.state), \(time($0))" } ?? ""))
+            }
+        }
         lines += ["", "brief:", result.prompt ?? "(none)"]
         if let deliverable = result.deliverable {
             for file in deliverable.files {

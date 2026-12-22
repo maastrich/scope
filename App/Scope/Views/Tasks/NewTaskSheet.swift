@@ -50,6 +50,8 @@ struct NewTaskSheet: View {
     /// How many ways to run the brief: 1 is a task, more is a family of sibling tasks to compare (`TaskAttempts`).
     @State private var attempts = 1
     @State private var mission = false
+    /// *Done when*: the command that proves the work (`TaskRecord.checks`); several are joined with `&&` by the user.
+    @State private var doneWhen = ""
     /// The branch Create asked for is checked out in another working tree: which one, said in words.
     @State private var checkedOut: (branch: String, holder: String)?
     @State private var error: String?
@@ -277,6 +279,16 @@ struct NewTaskSheet: View {
                         .disabled(startPoint.continuesExistingWork)
                         .usageID("attempts", label: "Attempts")
                 }
+            }
+        }
+        SheetGroup(caption: "A command that exits 0 when the work is done: the tests, a build. The agent runs it before it reports, and Scope keeps the verdict. Empty lets the agent name its own checks.") {
+            SheetRow("Done when") {
+                TextField("swift test --filter …", text: $doneWhen)
+                    .textFieldStyle(.plain)
+                    .font(.scopeValue)
+                    .autocorrectionDisabled()
+                    .scopeFieldBox(focused: false)
+                    .usageID("done-when", label: "Done when")
             }
         }
         SheetGroup(caption: "A mission's prompt is a goal too big for one task. Its agent is asked to split it into milestones, open one child task at a time, and mark each done so Scope validates it (a command run in the sandbox) before the next opens.") {
@@ -664,7 +676,8 @@ struct NewTaskSheet: View {
                 } else {
                     try await model.createTask(proposal, prompt: await model.expandMentions(request), driverID: driverID,
                                                in: scope.id, repos: repos, startPoint: startPoint, runSetup: runSetup,
-                                               issue: resolution?.issue, mission: mission)
+                                               issue: resolution?.issue, mission: mission,
+                                               checks: [doneWhen].filter { $0.contains { !$0.isWhitespace } })
                 }
                 dismiss()
             } catch TaskError.branchAlreadyCheckedOut(_, let busy, let path) {

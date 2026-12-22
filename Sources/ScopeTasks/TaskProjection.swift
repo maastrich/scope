@@ -65,6 +65,23 @@ public enum TaskProjection {
             lines += missionProtocol(task: task, mission: mission)
             lines.append("")
         }
+        if task.mission == nil {
+            // A mission's agent orchestrates; the stages are for the task that does the work.
+            lines.append("## How to work")
+            lines.append("")
+            lines += TaskStage.guidance(task: task)
+            lines.append("")
+        }
+        if !task.checks.isEmpty {
+            lines.append("## Done when")
+            lines.append("")
+            lines.append("These commands exit 0 in the sandbox (\(TaskChecks.caption(task.checks) ?? "")):")
+            lines.append("")
+            for (index, check) in task.checks.enumerated() {
+                lines.append("\(index + 1). [\(check.state.rawValue)] `\(check.command)`")
+            }
+            lines.append("")
+        }
         if let context = scopeContext?.trimmingCharacters(in: .whitespacesAndNewlines), !context.isEmpty {
             lines.append("## About \(scopeName)")
             lines.append("")

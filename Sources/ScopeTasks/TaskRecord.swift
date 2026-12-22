@@ -436,6 +436,9 @@ public struct TaskRecord: Codable, Sendable, Equatable, Identifiable {
     /// A mission: the brief is a goal, reached through milestones the orchestrator names and Scope validates
     /// (`Mission`). `nil` for an ordinary task.
     public var mission: Mission?
+    /// The commands that prove the task's work, with the verdict of their last run (`TaskChecks`): named with the
+    /// brief (`--verify`) or by the agent, run by `scope task verify`. Empty when the task names none.
+    public var checks: [TaskCheck] = []
     /// Pull requests forgotten on purpose (`TaskElement.pullRequest`, a sweep): the discovery never binds them again.
     /// Linking one explicitly takes it off the list.
     public var ignoredPullRequests: [URL] = []
@@ -468,7 +471,8 @@ public struct TaskRecord: Codable, Sendable, Equatable, Identifiable {
         deliverable: String? = nil,
         issue: LinkedIssue? = nil,
         attempt: TaskAttempt? = nil,
-        mission: Mission? = nil
+        mission: Mission? = nil,
+        checks: [TaskCheck] = []
     ) {
         version = TaskRecord.currentVersion
         self.id = id
@@ -497,6 +501,7 @@ public struct TaskRecord: Codable, Sendable, Equatable, Identifiable {
         self.issue = issue
         self.attempt = attempt
         self.mission = mission
+        self.checks = checks
     }
 
     public var fileName: String { "\(id.rawValue).json" }
@@ -682,7 +687,7 @@ public struct TaskRecord: Codable, Sendable, Equatable, Identifiable {
     private enum CodingKeys: String, CodingKey {
         case version, id, scopeID, scopeRoot, scopeSlug, scopeName, name, slug, branch, root, repos, createdAt, archivedAt, pullRequests, prompt
         case createdBy, portBase, setup, cleanup, topic, topicSource, parentTask, origin, keptOpenAfterMerge, deliverable, issue
-        case holdBranch, followedMainHead, trying, attempt, attemptsKept, mission, ignoredPullRequests, lastSweep
+        case holdBranch, followedMainHead, trying, attempt, attemptsKept, mission, checks, ignoredPullRequests, lastSweep
     }
 
     /// Keys read but no longer written.
@@ -729,6 +734,7 @@ public struct TaskRecord: Codable, Sendable, Equatable, Identifiable {
         attempt = (try? container.decodeIfPresent(TaskAttempt.self, forKey: .attempt)) ?? nil
         attemptsKept = (try? container.decodeIfPresent(TaskAttemptsKept.self, forKey: .attemptsKept)) ?? nil
         mission = (try? container.decodeIfPresent(Mission.self, forKey: .mission)) ?? nil
+        checks = (try? container.decodeIfPresent([TaskCheck].self, forKey: .checks)) ?? []
         ignoredPullRequests = (try? container.decodeIfPresent([URL].self, forKey: .ignoredPullRequests)) ?? []
         lastSweep = (try? container.decodeIfPresent(TaskSweepUndo.self, forKey: .lastSweep)) ?? nil
     }
@@ -768,6 +774,7 @@ public struct TaskRecord: Codable, Sendable, Equatable, Identifiable {
         try container.encodeIfPresent(attempt, forKey: .attempt)
         try container.encodeIfPresent(attemptsKept, forKey: .attemptsKept)
         try container.encodeIfPresent(mission, forKey: .mission)
+        if !checks.isEmpty { try container.encode(checks, forKey: .checks) }
         if !ignoredPullRequests.isEmpty { try container.encode(ignoredPullRequests, forKey: .ignoredPullRequests) }
         try container.encodeIfPresent(lastSweep, forKey: .lastSweep)
     }

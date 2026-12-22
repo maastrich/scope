@@ -256,6 +256,8 @@ final class AppModel {
     @ObservationIgnored var diskUsageRuns: [TaskID: Task<Void, Never>] = [:]
     /// Tasks being restored (`restoreTask`): their Restore buttons show a spinner and do nothing.
     var restoringTasks: Set<TaskID> = []
+    /// Tasks whose checks are running (`AppModel+Checks`): a second run waits for the first to answer.
+    var verifying: Set<TaskID> = []
     @ObservationIgnored var pullRequestSchedule = PullRequestRefreshSchedule()
     /// Whether any automatic pull request refresh may call `gh` now (`AppModel+PullRequestRefresh`).
     @ObservationIgnored var pullRequestGate = PullRequestRefreshGate()

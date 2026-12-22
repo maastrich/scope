@@ -38,7 +38,7 @@ public struct SkillInstaller: Sendable {
     public let summaryName: String
 
     /// Bumped whenever `SKILL.md`'s text changes, so installed copies read as outdated and get rewritten.
-    public static let version = 37
+    public static let version = 38
     static let marker = "scope-skill-version:"
 
     public init(userHome: URL, debug: Bool) {
@@ -214,7 +214,8 @@ public struct SkillInstaller: Sendable {
         | `scope task rebase [<slug>] [--scope S]` | `scope_task_rebase` `{task, scope}` |
         | `scope task branch add [<slug>] <branch> [--repo R] [--from <ref>\\|--pr <ref>]` | `scope_task_branch_add` `{task, branch, repo, from, pr}` |
         | `scope task branch list [<slug>]` / `scope task branch remove [<slug>] <branch> [--repo R]` | `scope_task_branch_list` `{task}` / `scope_task_branch_remove` `{task, branch, repo}` |
-        | `scope task remove [<slug>] <repo\\|worktree\\|pr\\|issue\\|topic\\|milestone> [<which>]` | `scope_task_remove` `{task, element, target, repo}` |
+        | `scope task remove [<slug>] <repo\\|worktree\\|pr\\|issue\\|topic\\|milestone\\|check> [<which>]` | `scope_task_remove` `{task, element, target, repo}` |
+        | `scope task verify [<slug>] [--add "<command>"]… [--no-run]` | `scope_task_verify` `{task, add, run}` |
         | `scope task sweep [<slug>] [--keep-branches] [--yes\\|--dry-run] [--undo]` | `scope_task_sweep` `{task, reset_branches, dry_run, undo}` |
         | `scope task checkpoints [<slug>] [--scope S]` | `scope_task_checkpoints` `{task, scope}` |
         | `scope task restore-checkpoint [<slug>] <n> [--scope S]` | `scope_task_restore_checkpoint` `{task, number, scope}` |
@@ -321,7 +322,9 @@ public struct SkillInstaller: Sendable {
         Delegating pays only if the thread finishes without you. Its prompt is all it knows, so write it as a
         complete brief:
 
-        - the goal and the constraints, and what "done" looks like (tests green, a commit, a PR, a report);
+        - the goal and the constraints, and what "done" looks like (tests green, a commit, a PR, a report). When a
+          command proves it, give it with the task instead of in prose: `--verify "<command>"` (`verify: [...]`),
+          repeatable. The agent runs them with `scope task verify` and Scope keeps the verdict;
         - that it decides on its own — picks between options, commits — and says what it chose at the end,
           instead of stopping to ask;
         - what to hand back, in its final answer: that answer is what you will read (`--reply`).
@@ -505,6 +508,22 @@ public struct SkillInstaller: Sendable {
         A release is the one thing Scope does not let agents do without asking by default: Settings ▸ Automation ▸
         Releases is *after asking me*, because a pushed tag is a shipped version and nothing takes it back. Refused
         or unanswered, report it and stop; do not tag by hand instead.
+
+        ## The stages of a task, and its checks
+
+        Scope reads where a task stands from what it holds, never from what its agent says: **Plan** (the brief),
+        **Design** (the agent has a plan), **Build** (files change), **Test** (its checks were run), **Deploy** (a
+        pull request is open), **Maintain** (it merged). The task's context file asks its agent to work in that order.
+
+        A task's **checks** are the commands that prove its work — what "done" means. In a task, before you report:
+
+        - `scope task verify --add "<command>"` names a check as soon as you know how the work is proved (the tests of
+          what you touched, a build, a linter): something that comes back pass or fail;
+        - `scope task verify` runs them all in the sandbox and answers with each verdict and the log of a failure.
+          Fix, verify again, and report the verdict — evidence, not "it should work".
+
+        Nothing is blocked by a failing check: it is what the user reads first. `scope task show` prints the stage
+        and the checks; `scope task remove check <n>` takes one out.
 
         ## Missions
 

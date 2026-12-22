@@ -73,6 +73,7 @@ scope browser click &lt;ref&gt;           <span class="c"># click what read call
 scope browser type &lt;ref&gt; &lt;text&gt;     <span class="c"># type into a field (--clear, --submit)</span>
 scope browser wait|network          <span class="c"># until a --selector or --text shows, or the page is quiet; its requests</span>
 scope browser compare [/route]      <span class="c"># the route on the base branch's server and the task's, diffed (--before, --after)</span>
+scope task verify [&lt;id|slug&gt;]        <span class="c"># run the task's checks and record the verdict (--add, --no-run); see <a href="tasks.html#stages">stages and checks</a></span>
 scope task milestone add|done [&lt;id|slug&gt;] … <span class="c"># a mission's milestones (--validate, --child); see <a href="tasks.html#missions">missions</a></span>
 scope schedule list|run [&lt;name&gt;]      <span class="c"># the scheduled prompts: next fire and last run; or fire one now</span>
 scope gc [--dry-run]                <span class="c"># run the automatic cleanup now; --dry-run also weighs the sandboxes</span>
@@ -248,7 +249,7 @@ Debug build answers <code>scope-debug://</code> instead.</p>
 <code>scope_thread_close</code>, <code>scope_task_new</code>, <code>scope_task_archive</code>,
 <code>scope_task_close</code>, <code>scope_task_restore</code>, <code>scope_task_rebase</code>, <code>scope_task_branch_add</code>,
 <code>scope_task_branch_list</code>, <code>scope_task_branch_remove</code>, <code>scope_task_remove</code>,
-<code>scope_task_sweep</code>, <code>scope_task_checkpoints</code>,
+<code>scope_task_sweep</code>, <code>scope_task_verify</code>, <code>scope_task_checkpoints</code>,
 <code>scope_task_restore_checkpoint</code>, <code>scope_browser_open</code>, <code>scope_browser_read</code>,
 <code>scope_browser_screenshot</code>, <code>scope_browser_console</code>, <code>scope_browser_click</code>,
 <code>scope_browser_type</code>, <code>scope_browser_wait</code>, <code>scope_browser_network</code>,

@@ -494,6 +494,25 @@ public struct TaskShowResult: Codable, Sendable, Equatable {
     public var pullRequest: PullRequestSummary?
     /// Every pull request of an open task with its live state, in the task's order; absent for an archived or closed one.
     public var pullRequests: [PullRequestSummary]?
+    /// Where an open task stands in its lifecycle: Plan, Design, Build, Test, Deploy, Maintain (`TaskStage`).
+    public var stage: String?
+    /// The commands that prove the task's work, with the verdict of their last run; absent for a closed task.
+    public var checks: [Check]?
+
+    public struct Check: Codable, Sendable, Equatable {
+        public var command: String
+        /// `pending`, `passed`, `failed`.
+        public var state: String
+        public var exit: String?
+        public var ranAt: Date?
+
+        public init(command: String, state: String, exit: String? = nil, ranAt: Date? = nil) {
+            self.command = command
+            self.state = state
+            self.exit = exit
+            self.ranAt = ranAt
+        }
+    }
 
     public init(scope: String, task: SummaryResult.Task, prompt: String?, deliverable: TaskDeliverable?, notes: [String],
                 pullRequest: PullRequestSummary? = nil, pullRequests: [PullRequestSummary]? = nil) {

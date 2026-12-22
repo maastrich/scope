@@ -67,6 +67,7 @@ public struct ControlRequest: Sendable, Equatable {
         case .scheduleRun(let params): try encoder.encode(wire(params))
         case .milestoneAdd(let params): try encoder.encode(wire(params))
         case .milestoneDone(let params): try encoder.encode(wire(params))
+        case .taskVerify(let params): try encoder.encode(wire(params))
         case .taskBranchAdd(let params): try encoder.encode(wire(params))
         case .taskBranchList(let params): try encoder.encode(wire(params))
         case .taskBranchRemove(let params): try encoder.encode(wire(params))
@@ -135,6 +136,7 @@ public struct ControlRequest: Sendable, Equatable {
             case .scheduleRun: .scheduleRun(try required(ScheduleRunParams.self))
             case .milestoneAdd: .milestoneAdd(try required(MilestoneAddParams.self))
             case .milestoneDone: .milestoneDone(try required(MilestoneDoneParams.self))
+            case .taskVerify: .taskVerify(try decoder.decode(Params<TaskVerifyParams>.self, from: data).params ?? TaskVerifyParams())
             case .taskBranchAdd: .taskBranchAdd(try required(TaskBranchAddParams.self))
             case .taskBranchList: .taskBranchList(try decoder.decode(Params<TaskBranchListParams>.self, from: data).params ?? TaskBranchListParams())
             case .taskBranchRemove: .taskBranchRemove(try required(TaskBranchRemoveParams.self))
@@ -256,7 +258,7 @@ public struct ControlResponse: Sendable, Equatable {
             case .taskNew: .task(try decoder.decode(Wrapped<TaskNewResult>.self, from: data).result)
             case .threadStop, .threadRestart, .threadClose, .threadSend, .taskClose, .taskArchive, .taskTopic, .taskRestore, .taskRebase, .taskTry,
                  .taskRestoreCheckpoint, .gc, .memory, .topicsRegroup, .topicShow, .configGet, .configSet, .scheduleRun, .milestoneAdd, .milestoneDone,
-                 .taskBranchAdd, .taskBranchRemove, .taskRemove, .taskSweep:
+                 .taskVerify, .taskBranchAdd, .taskBranchRemove, .taskRemove, .taskSweep:
                 .action(try decoder.decode(Wrapped<ActionResult>.self, from: data).result, method)
             case .taskBranchList: .taskBranches(try decoder.decode(Wrapped<TaskBranchListResult>.self, from: data).result)
             case .browser: .browser(try decoder.decode(Wrapped<BrowserResult>.self, from: data).result)

@@ -35,7 +35,7 @@ import ScopeCore
         var withPrompt = task
         withPrompt.prompt = "Add a refresh-token flow to the auth service."
         let md = TaskProjection.agentsMarkdown(task: withPrompt, otherRepos: [], scopeName: "Acme")
-        #expect(md.contains("- Task root: `/h/sandboxes/acme/auth`\n\n## Goal\n\nAdd a refresh-token flow to the auth service.\n\n## Repositories of this task\n"))
+        #expect(md.contains("- Task root: `/h/sandboxes/acme/auth`\n\n## Goal\n\nAdd a refresh-token flow to the auth service.\n\n## How to work\n"))
         #expect(!TaskProjection.agentsMarkdown(task: task, otherRepos: [], scopeName: "Acme").contains("## Goal"))
     }
 
