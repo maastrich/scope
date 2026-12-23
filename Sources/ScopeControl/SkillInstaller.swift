@@ -38,7 +38,7 @@ public struct SkillInstaller: Sendable {
     public let summaryName: String
 
     /// Bumped whenever `SKILL.md`'s text changes, so installed copies read as outdated and get rewritten.
-    public static let version = 40
+    public static let version = 41
     static let marker = "scope-skill-version:"
 
     public init(userHome: URL, debug: Bool) {
@@ -638,6 +638,13 @@ public struct SkillInstaller: Sendable {
         is what it came to — use it to say "done" or "set aside". For one task's whole brief and those answers, ask
         with `task`, or `scope task show <slug>`. Do not fetch every task's detail: the summary already holds what
         an account needs.
+
+        `scopes[].delivery`, when present, is how the merged work of the scope went: `medianLeadSeconds` from a
+        task's creation to the merge of its last pull request (over `merged` tasks), and of the `checked` ones how
+        many had their checks `greenFirstTime` and the `checkFailures` in all. A task carries its own
+        `leadSeconds` and `checkFailures`. One line of the account, when there is something to say: a figure for
+        speed, a figure for quality. The lead time includes waiting on the user and on reviewers — say so rather
+        than call it the agents' time.
 
         ## 3. Write the account
 

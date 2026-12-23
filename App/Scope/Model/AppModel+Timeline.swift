@@ -55,6 +55,6 @@ extension AppModel {
     func summarySnapshot(of record: TaskRecord) async -> TaskSnapshot {
         guard let task = task(record.id) else { return record.snapshot }
         if task.timelineLog == nil { await reloadTimelineLog(of: record.id) }
-        return record.snapshot(lanes: timelineLanes(of: task))
+        return record.snapshot(lanes: timelineLanes(of: task), checks: task.timelineLog?.checks ?? [])
     }
 }

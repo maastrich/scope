@@ -625,13 +625,23 @@ public struct TaskRecord: Codable, Sendable, Equatable, Identifiable {
             branch: branch, topic: topic, repos: repos.map(\.repoRelativePath), createdAt: createdAt, archivedAt: archivedAt,
             prompt: prompt,
             pullRequests: pullRequests.map { .init(number: $0.number, url: $0.url, title: $0.title, state: $0.state, repo: $0.repo) },
-            createdByAgent: createdByAgent, parentTask: parentTask?.rawValue
+            createdByAgent: createdByAgent, parentTask: parentTask?.rawValue, leadSeconds: leadSeconds
         )
     }
 
-    /// `snapshot` with the time its agents worked and waited, from the turns of its threads.
-    public func snapshot(lanes: [TimelineLaneSource], now: Date = .now) -> TaskSnapshot {
+    /// From the task's creation to the merge of its last pull request, as GitHub dates it; `nil` while one of its
+    /// pull requests is not merged, or has no merge date on its link.
+    public var leadSeconds: Double? {
+        let merges = pullRequests.map(\.mergedAt)
+        guard !merges.isEmpty, let last = merges.compactMap({ $0 }).max(), !merges.contains(where: { $0 == nil }) else { return nil }
+        return max(0, last.timeIntervalSince(createdAt)).rounded()
+    }
+
+    /// `snapshot` with the time its agents worked and waited, from the turns of its threads, and how often the checks
+    /// of its pull requests failed, from the marks the timeline kept.
+    public func snapshot(lanes: [TimelineLaneSource], checks: [TaskCheckMark] = [], now: Date = .now) -> TaskSnapshot {
         var snapshot = snapshot
+        snapshot.checkFailures = TaskTimelineLog.failures(in: checks)
         guard lanes.contains(where: { !$0.turns.isEmpty || $0.openTurnSince != nil }) else { return snapshot }
         let totals = TaskTimeline.totals(createdAt: createdAt, archivedAt: archivedAt, now: now, lanes: lanes)
         snapshot.agentSeconds = totals.agent.rounded()

@@ -137,8 +137,8 @@ requires judgment. » (C, `/introduction`)
 | 17 | Jusqu'à la porte de la prod | couvert | Push sur la branche par défaut refusé depuis une sandbox ; release « après demande ». |
 | 18 | Détection déterministe, réponse graduée | partiel | Acting triggers (CI, review, conflits, main qui bouge) avec plafonds. Pas de bandes de contrôle : pas de prod à surveiller. |
 | 19 | Porte de confiance entre étapes | partiel → livré | Validation des jalons (missions) ; checks pour toute task. |
-| 20 | Un chiffre de vitesse, un de qualité | partiel | `scope summary` : temps d'agent, attente, tokens. Proposé : délai jusqu'au merge, retouches, CI verte du premier coup. |
+| 20 | Un chiffre de vitesse, un de qualité | partiel → livré | `scope summary` : temps d'agent, attente, tokens ; et pour le travail mergé le délai création → merge (médiane par scope) et la part de CI verte du premier coup. |
 | 21 | Trouver le goulot | partiel | Temps d'attente par task ; pas de vue par étape. Les étapes dérivées en sont le préalable. |
-| 22 | Première passe, retouches | absent | Proposé avec 20. |
+| 22 | Première passe, retouches | absent → livré | `checkFailures` : les fois où la CI d'une PR est passée au rouge. Les retouches demandées en review ne sont pas comptées. |
 | 23 | Simplicité, vérité terrain, conditions d'arrêt | couvert | Checkpoints par tour, états lus des hooks, plafonds des triggers. |
 | 24 | Corriger tôt | couvert | Checkpoints et restauration, *Restart Session*, sweep. |

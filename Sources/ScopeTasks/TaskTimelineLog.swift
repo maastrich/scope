@@ -40,6 +40,14 @@ public struct TaskTimelineLog: Codable, Sendable, Equatable {
         if next.checks.count > Self.checkLimit { next.checks.removeFirst(next.checks.count - Self.checkLimit) }
         return next
     }
+
+    /// How many times the checks turned red in `marks`: each `failing` mark is one, since `recording` keeps a mark
+    /// only when the colour or the pull request changes. `nil` when they never reached a verdict — nothing to say
+    /// about a task whose checks Scope only ever saw pending, or never saw.
+    public static func failures(in marks: [TaskCheckMark]) -> Int? {
+        guard marks.contains(where: { $0.state == "passing" || $0.state == "failing" }) else { return nil }
+        return marks.count { $0.state == "failing" }
+    }
 }
 
 /// Owner of `<home>/tasks/<id>.timeline.json`, beside the task record. `TaskRecordStore.loadAll` skips it (its stem is

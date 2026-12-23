@@ -135,8 +135,8 @@ public actor TaskRecordStore {
         let timeline = TaskTimelineStore.url(for: id, in: directory)
         if let data = try? Data(contentsOf: file),
            let record = try? JSONStore.makeDecoder(fractionalSeconds: true).decode(TaskRecord.self, from: data) {
-            let lanes = TaskTimelineStore.load(from: timeline).lanes
-            ActivityHistory.append(.taskClosed(record.snapshot(lanes: lanes)), home: home)
+            let log = TaskTimelineStore.load(from: timeline)
+            ActivityHistory.append(.taskClosed(record.snapshot(lanes: log.lanes, checks: log.checks)), home: home)
         }
         try FileManager.default.removeItem(at: file)
         ledger.noteRemoved(id)
