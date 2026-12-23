@@ -1598,7 +1598,10 @@ theirs, follow while they still share its old topic — they got it from it, so 
 in the period — finished or dropped alike — with an outcome (<i>merged</i>, <i>delivered</i>, <i>abandoned</i>,
 <i>archived</i>, <i>active</i>), its pull request, its topic, the opening of its brief, and how long its agents
 worked and how long it waited on you (a question, a permission, a result not yet followed by a prompt), then the
-threads opened outside tasks. The period reads <code>today</code>, <code>yesterday</code>, <code>this week</code>, <code>last
+threads opened outside tasks. Merged work also says how long it took from the task's creation to the merge of its
+last pull request and how often its checks failed on the way, and each scope sums it up in one line — a figure
+for speed, one for quality: <code>delivery: 3 h from creation to merge (median of 4) · checks green the first
+time on 3 of 4</code>. The period reads <code>today</code>, <code>yesterday</code>, <code>this week</code>, <code>last
 week</code> (the previous calendar week, Monday to Sunday), <code>last month</code>, <code>last 14 days</code>,
 <code>2026-10-01..2026-10-14</code>, <code>since 2026-10-01</code>; the default is the last seven days.
 <code>--task &lt;slug&gt;</code> prints one task's whole brief, and the last answers its threads gave before

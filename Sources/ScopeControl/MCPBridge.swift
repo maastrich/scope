@@ -59,7 +59,9 @@ public enum MCPBridge {
             What the user did over a period, scope by scope: every task created, archived or closed in it, or whose \
             threads ran in it — finished or dropped alike — with its outcome (merged, delivered, abandoned, archived, \
             active), its pull request, its topic, the opening of its brief, its threads, the tokens they consumed, and the \
-            time its agents worked and waited on the user (`agentSeconds`, `waitingSeconds`); plus the threads opened \
+            time its agents worked and waited on the user (`agentSeconds`, `waitingSeconds`), and for merged work the time \
+            from its creation to the merge and how often its checks failed (`leadSeconds`, `checkFailures`; per scope, \
+            `delivery`: the median lead time and the share green the first time); plus the threads opened \
             outside any task. Facts, not prose: write the summary yourself from them, and say what they cannot tell \
             (the `limits` of the answer). Give `task` for one task's whole brief and the last answers its threads gave \
             before it was archived; a task's line carries the opening of that answer.

@@ -112,6 +112,23 @@ public struct SummaryResult: Codable, Sendable, Equatable {
         public var answer: String?
         /// The report files kept with it (`REPORT.md`, `api/docs/study.md`).
         public var reports: [String]?
+        /// Seconds from its creation to the merge of its last pull request; absent until all of them merged.
+        public var leadSeconds: Double? = nil
+        /// Times Scope saw the checks of its pull requests turn red (`0`: green the first time); absent when Scope
+        /// never saw them reach a verdict.
+        public var checkFailures: Int? = nil
+    }
+
+    /// How the merged work of a scope went, over the period: one figure for speed, one for quality.
+    public struct Delivery: Codable, Sendable, Equatable {
+        /// Merged tasks with a lead time, and the median of it in seconds.
+        public var merged: Int
+        public var medianLeadSeconds: Double?
+        /// Merged tasks whose checks Scope saw reach a verdict, how many of them were green the first time, and the
+        /// failures of all of them added up.
+        public var checked: Int
+        public var greenFirstTime: Int
+        public var checkFailures: Int
     }
 
     public struct Counts: Codable, Sendable, Equatable {
@@ -147,6 +164,8 @@ public struct SummaryResult: Codable, Sendable, Equatable {
         /// Threads opened outside any task: at the scope root or in a base checkout. Scope's own resident threads are
         /// left out — they run all the time and say nothing about the work.
         public var threads: [Thread]
+        /// Absent when no task merged in the period with something to measure.
+        public var delivery: Delivery? = nil
     }
 
     public var period: Period
@@ -198,6 +217,7 @@ public enum ActivitySummary {
         "Of what was said in a task's threads, Scope keeps only each thread's last answer (and the task's REPORT.md), and only from the moment the task is archived or closed; a thread closed before that left nothing. `scope task show <task>` prints them whole.",
         "Pull request states are the last ones Scope saw while the task was open; an absent state means Scope never looked — check it with `gh pr view <url>`.",
         "`archived` means put away without a pull request: finished with nothing to merge, or set aside. Scope cannot tell which.",
+        "Lead time runs from a task's creation to the merge of its last pull request, as GitHub dates it: it includes the time the task waited on you and on reviewers. Check failures count the times Scope saw a pull request's checks turn red while the task was open — a failure fixed between two looks is missed, and local `scope task verify` runs are not counted. Both are absent on tasks closed before Scope kept them.",
         "Agent time adds up the turns of every thread of a task; waiting time is how long it waited on you — a question, a permission, or a result not yet followed by a new prompt — counted once however many threads waited. Both come from the hooks of the drivers that have them, and are absent for a task Scope saw no turn of.",
     ]
 
@@ -234,7 +254,8 @@ public enum ActivitySummary {
             content.tasks.forEach { counts.add($0.outcome) }
             return SummaryResult.Scope(slug: identity.slug, name: identity.name, declared: identity.declared, counts: counts,
                                        tasks: content.tasks.sorted(by: taskOrder),
-                                       threads: content.threads.sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) })
+                                       threads: content.threads.sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) },
+                                       delivery: delivery(of: content.tasks))
         }
         .sorted { ($0.declared ? 0 : 1, $0.slug) < ($1.declared ? 0 : 1, $1.slug) }
 
@@ -242,6 +263,20 @@ public enum ActivitySummary {
             period: .init(label: period.label, since: period.since, until: period.until, timeZone: timeZone.identifier),
             scopes: scopes, detail: nil, historySince: history.map(\.at).min(), limits: limits(history: history, tokens: tokens)
         )
+    }
+
+    /// The delivery figures of `tasks`: the merged ones alone, since only they went the whole way. `nil` when none
+    /// of them has a lead time or a verdict on its checks.
+    public static func delivery(of tasks: [SummaryResult.Task]) -> SummaryResult.Delivery? {
+        let merged = tasks.filter { $0.outcome == .merged }
+        let leads = merged.compactMap(\.leadSeconds).sorted()
+        let failures = merged.compactMap(\.checkFailures)
+        guard !leads.isEmpty || !failures.isEmpty else { return nil }
+        // The median of an even count is the mean of the two in the middle.
+        let median: Double? = leads.isEmpty ? nil
+            : leads.count % 2 == 1 ? leads[leads.count / 2] : (leads[leads.count / 2 - 1] + leads[leads.count / 2]) / 2
+        return SummaryResult.Delivery(merged: leads.count, medianLeadSeconds: median, checked: failures.count,
+                                      greenFirstTime: failures.count { $0 == 0 }, checkFailures: failures.reduce(0, +))
     }
 
     /// One task, found by id or slug among live records first, then among closed ones (the latest close wins).
@@ -454,7 +489,9 @@ public enum ActivitySummary {
                 tokens: threads.compactMap(\.tokens).reduce(nil) { ($0 ?? 0) + $1 },
                 agentSeconds: task.agentSeconds, waitingSeconds: task.waitingSeconds,
                 answer: kept.flatMap { ActivitySummary.excerpt($0.lastReply?.text, limit: ActivitySummary.answerLimit) },
-                reports: kept.flatMap { $0.files.isEmpty ? nil : $0.files.map(\.name) }
+                reports: kept.flatMap { $0.files.isEmpty ? nil : $0.files.map(\.name) },
+                // A lead time is of merged work: a task whose last known state is anything else has none to show.
+                leadSeconds: outcome == .merged ? task.leadSeconds : nil, checkFailures: task.checkFailures
             )
         }
 

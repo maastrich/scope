@@ -49,6 +49,12 @@ public struct TaskSnapshot: Codable, Sendable, Equatable {
     public var agentSeconds: Double?
     /// Seconds the task waited on its owner: questions, permissions, results left unread.
     public var waitingSeconds: Double?
+    /// Seconds from the task's creation to the merge of its last pull request — the lead time of the work; `nil`
+    /// until every pull request it holds has merged, and on entries written before it was kept.
+    public var leadSeconds: Double?
+    /// How many times Scope saw the checks of its pull requests turn red: `0` is green the first time. `nil` when
+    /// Scope never saw them reach a verdict, and on entries written before it was kept.
+    public var checkFailures: Int?
 
     /// A brief longer than this is cut before it goes to the history: the summary only ever shows its first lines,
     /// and the detail of one task is still readable at this length.
@@ -57,7 +63,10 @@ public struct TaskSnapshot: Codable, Sendable, Equatable {
     public init(id: String, name: String, slug: String, scopeID: String, scopeSlug: String, scopeName: String,
                 branch: String, topic: String? = nil, repos: [String] = [], createdAt: Date, archivedAt: Date? = nil,
                 prompt: String? = nil, pullRequests: [PullRequest] = [], createdByAgent: Bool = false,
-                parentTask: String? = nil, agentSeconds: Double? = nil, waitingSeconds: Double? = nil) {
+                parentTask: String? = nil, agentSeconds: Double? = nil, waitingSeconds: Double? = nil,
+                leadSeconds: Double? = nil, checkFailures: Int? = nil) {
+        self.leadSeconds = leadSeconds
+        self.checkFailures = checkFailures
         self.id = id
         self.name = name
         self.slug = slug
@@ -92,7 +101,7 @@ public struct TaskSnapshot: Codable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case id, name, slug, scopeID, scopeSlug, scopeName, branch, topic, repos, createdAt, archivedAt, prompt
-        case pullRequests, pullRequest, createdByAgent, parentTask, agentSeconds, waitingSeconds
+        case pullRequests, pullRequest, createdByAgent, parentTask, agentSeconds, waitingSeconds, leadSeconds, checkFailures
     }
 
     public init(from decoder: any Decoder) throws {
@@ -116,6 +125,8 @@ public struct TaskSnapshot: Codable, Sendable, Equatable {
         parentTask = try c.decodeIfPresent(String.self, forKey: .parentTask)
         agentSeconds = try c.decodeIfPresent(Double.self, forKey: .agentSeconds)
         waitingSeconds = try c.decodeIfPresent(Double.self, forKey: .waitingSeconds)
+        leadSeconds = try c.decodeIfPresent(Double.self, forKey: .leadSeconds)
+        checkFailures = try c.decodeIfPresent(Int.self, forKey: .checkFailures)
     }
 
     /// `pullRequest` is written too, as the primary, for readers of the history that know one field.
@@ -139,6 +150,8 @@ public struct TaskSnapshot: Codable, Sendable, Equatable {
         try c.encodeIfPresent(parentTask, forKey: .parentTask)
         try c.encodeIfPresent(agentSeconds, forKey: .agentSeconds)
         try c.encodeIfPresent(waitingSeconds, forKey: .waitingSeconds)
+        try c.encodeIfPresent(leadSeconds, forKey: .leadSeconds)
+        try c.encodeIfPresent(checkFailures, forKey: .checkFailures)
     }
 
     /// The copy kept in the history: the prompt cut at `promptLimit`.

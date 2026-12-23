@@ -272,6 +272,10 @@ public enum CLIRenderer {
             if !task.threads.isEmpty { parts.append("\(task.threads.count) thread\(task.threads.count == 1 ? "" : "s")") }
             if let tokens = task.tokens { parts.append("\(TokenUsageText.compact(tokens)) tokens all told") }
             if let time = timeSpent(task) { parts.append(time) }
+            if let lead = task.leadSeconds { parts.append("merged \(DurationText.short(lead)) after its creation") }
+            if let failures = task.checkFailures {
+                parts.append(failures == 0 ? "checks green the first time" : "checks failed \(failures)×")
+            }
             if task.createdByAgent { parts.append("by an agent") }
             var out = [indent + task.outcome.rawValue.padding(toLength: 10, withPad: " ", startingAt: 0) + parts.joined(separator: " · ")]
             if let brief = task.brief { out.append(indent + String(repeating: " ", count: 10) + brief) }
@@ -329,6 +333,17 @@ public enum CLIRenderer {
             if !counts.isEmpty { header += ": " + counts.joined(separator: ", ") }
             if !scope.threads.isEmpty { header += " · \(scope.threads.count) thread\(scope.threads.count == 1 ? "" : "s") outside tasks" }
             lines += ["", header]
+            if let delivery = scope.delivery {
+                var figures: [String] = []
+                if let median = delivery.medianLeadSeconds {
+                    figures.append("\(DurationText.short(median)) from creation to merge (median of \(delivery.merged))")
+                }
+                if delivery.checked > 0 {
+                    figures.append("checks green the first time on \(delivery.greenFirstTime) of \(delivery.checked)"
+                        + (delivery.checkFailures == 0 ? "" : ", \(delivery.checkFailures) failure\(delivery.checkFailures == 1 ? "" : "s") in all"))
+                }
+                lines.append("  delivery: " + figures.joined(separator: " · "))
+            }
             var topic: String??
             for task in scope.tasks {
                 if topic == nil || topic! != task.topic {
