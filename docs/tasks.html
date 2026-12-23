@@ -353,6 +353,12 @@ one command; the Plan card lists the checks with their state, the log of a failu
 from there, a failure is sent to the task's thread. Nothing is blocked by a failing check: it is what you read
 first, not a gate. <code>scope task remove check &lt;n&gt;</code> takes one out.</p>
 <figure class="shot narrow"><img src="assets/img/task-stages.png" alt="The Plan card: the stage the task has reached, and its checks with the verdict of their last run." loading="lazy"><figcaption>The Plan card: the stage the task has reached, and its checks with the verdict of their last run.</figcaption></figure>
+<p><code>scope task review</code> has the change read by an agent that did not write it. It opens a second thread
+in the task's sandbox, <b>Review</b>, with a context of its own: it reads the brief and the whole diff, looks for
+bugs, for what nothing proves and for what the brief did not ask, skips style, and changes nothing. Its findings —
+<i>Important</i> or <i>Nit</i>, each with a file, a line and the evidence — go to the task's thread, which fixes
+them. A finding neither approves nor blocks: that stays yours. The task's own agent is asked to open one before
+the pull request of a change that is more than trivial; it counts as a thread in the agents' budget.</p>
 
 <h2 id="missions">Missions</h2>
 <p>A <b>mission</b> is a task whose prompt is a goal too big for one task: <code>scope task new --mission</code>,

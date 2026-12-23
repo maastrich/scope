@@ -1357,6 +1357,17 @@ final class AppControlService: ControlService {
             case .success(let found): task = found
             }
         }
+        // A review is of a task: the one named, else the caller's own.
+        let reviewing = params.review == true
+        if reviewing, task == nil {
+            switch resolveTaskOrOwn(nil, scope: params.scope, from: origin, caller: caller, verb: "review") {
+            case .failure(let error): return .failure(error)
+            case .success(let own): task = own
+            }
+        }
+        if reviewing, let task, task.isArchived {
+            return .failure(.badRequest("\(task.record.slug) is archived", detail: "Restore it first: `scope task restore \(task.record.slug)`."))
+        }
         let resolved = ScopeResolver.resolve(task?.scopeID.rawValue ?? params.scope, in: scopeSummaries,
                                              callerScopeID: callerScopeID, callerCwd: caller.cwd)
         guard case .success(let scope) = resolved else {
@@ -1400,8 +1411,18 @@ final class AppControlService: ControlService {
         let threadOrigin = childOrigin(of: origin, caller: caller)
         var prompt = params.prompt
         if let given = prompt { prompt = await model.expandMentions(given) }
+        var title = params.title
+        if reviewing, let task {
+            // The author is whoever asks from inside the task, else the thread that last worked in it: the findings
+            // go back there.
+            let inTask = model.threads(in: task.id)
+            let callerID: ThreadID? = if case .thread(let id, _) = origin { id } else { nil }
+            let author = inTask.first { $0.id == callerID } ?? inTask.last { $0.title != TaskReview.title }
+            prompt = TaskReview.prompt(task: task.record, author: author?.id.rawValue, focus: prompt)
+            title = title ?? TaskReview.title
+        }
         guard let session = await model.newThread(in: scopeID, driverID: params.driver, cwdKind: cwdKind,
-                                                  taskID: taskID, title: params.title, initialPrompt: prompt,
+                                                  taskID: taskID, title: title, initialPrompt: prompt,
                                                   origin: threadOrigin, model: requestedModel, branch: branch) else {
             return .failure(.failed("Scope could not open the thread",
                                     detail: "The app reported it as a problem; its window says why."))

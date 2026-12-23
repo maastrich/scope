@@ -1092,9 +1092,15 @@ public struct ThreadNewParams: Codable, Sendable, Equatable {
     /// With `task`: a branch the task holds a worktree on (`task.branch.add`): the thread starts in that worktree
     /// instead of the task's usual directory.
     public var branch: String?
+    /// `scope task review`: the thread is the reviewer of `task` (the caller's own when `nil`) — Scope writes its
+    /// brief (`TaskReview.prompt`), and `prompt` is only what to look at first. Optional so an older `scope` binary,
+    /// which never sends it, still decodes.
+    public var review: Bool?
 
     public init(scope: String? = nil, driver: String? = nil, task: String? = nil, repo: String? = nil,
-                title: String? = nil, prompt: String? = nil, model: String? = nil, branch: String? = nil) {
+                title: String? = nil, prompt: String? = nil, model: String? = nil, branch: String? = nil,
+                review: Bool = false) {
+        self.review = review ? true : nil
         self.scope = scope
         self.driver = driver
         self.task = task

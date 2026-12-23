@@ -38,7 +38,7 @@ public struct SkillInstaller: Sendable {
     public let summaryName: String
 
     /// Bumped whenever `SKILL.md`'s text changes, so installed copies read as outdated and get rewritten.
-    public static let version = 39
+    public static let version = 40
     static let marker = "scope-skill-version:"
 
     public init(userHome: URL, debug: Bool) {
@@ -216,6 +216,7 @@ public struct SkillInstaller: Sendable {
         | `scope task branch list [<slug>]` / `scope task branch remove [<slug>] <branch> [--repo R]` | `scope_task_branch_list` `{task}` / `scope_task_branch_remove` `{task, branch, repo}` |
         | `scope task remove [<slug>] <repo\\|worktree\\|pr\\|issue\\|topic\\|milestone\\|check> [<which>]` | `scope_task_remove` `{task, element, target, repo}` |
         | `scope task verify [<slug>] [--add "<command>"]… [--no-run]` | `scope_task_verify` `{task, add, run}` |
+        | `scope task review [<slug>] [--focus "<text>"] [--driver D] [--model M]` | `scope_task_review` `{task, focus, driver, model}` |
         | `scope task sweep [<slug>] [--keep-branches] [--yes\\|--dry-run] [--undo]` | `scope_task_sweep` `{task, reset_branches, dry_run, undo}` |
         | `scope task checkpoints [<slug>] [--scope S]` | `scope_task_checkpoints` `{task, scope}` |
         | `scope task restore-checkpoint [<slug>] <n> [--scope S]` | `scope_task_restore_checkpoint` `{task, number, scope}` |
@@ -525,6 +526,12 @@ public struct SkillInstaller: Sendable {
         `--plan` (`plan: true`) on a new task makes its agent **plan first**: it starts in its driver's plan mode and
         edits nothing until the user approved its plan in the thread. Ask for it only when the user wants to see the
         approach before the work — the task then waits for them, so not for work meant to run unattended.
+
+        `scope task review` opens a **reviewer** on a task: a second agent in the same sandbox, with a context of its
+        own, that reads the whole change against the brief and the checks, changes nothing, and sends its findings
+        (`Important` or `Nit`, each with a `file:line` and evidence) to the task's thread. From a task, ask for one
+        before the pull request of a change that is more than trivial, wait for it (`scope thread wait <id>`), fix
+        what is Important and close the reviewer's thread. A finding neither approves nor blocks: the user decides.
 
         Nothing is blocked by a failing check: it is what the user reads first. `scope task show` prints the stage
         and the checks; `scope task remove check <n>` takes one out.

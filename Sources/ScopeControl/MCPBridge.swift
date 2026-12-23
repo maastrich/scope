@@ -608,6 +608,27 @@ public enum MCPBridge {
             readOnly: false
         ),
         MCPTool(
+            name: "scope_task_review",
+            title: "Have a task reviewed by another agent",
+            description: """
+            Opens a reviewer on a task: a second agent, in the task's sandbox with a context of its own, reads the \
+            whole change against the brief and the checks, changes nothing, and sends its findings (Important or \
+            Nit, each with a file:line and evidence) to the task's thread. Use it before you open the pull request \
+            of a change that is more than trivial, then fix what is Important. The answer is the reviewer's thread \
+            id: follow it with scope_thread_wait. It counts as a thread against the agents' budget. Omit task from \
+            inside the task.
+            """,
+            schema: """
+            {"type":"object","properties":{\
+            "task":{"type":"string","description":"Task id or slug; omitted means the task you run in."},\
+            "focus":{"type":"string","description":"What the reviewer should look at first (a risky file, a case you are unsure of)."},\
+            "driver":{"type":"string","description":"Driver profile id of the reviewer. Omitted: the default driver from Settings."},\
+            "model":{"type":"string","description":"Model the reviewer runs on. Omitted: as for scope_thread_new."}\
+            },"additionalProperties":false}
+            """,
+            readOnly: false
+        ),
+        MCPTool(
             name: "scope_task_milestone_add",
             title: "Name a milestone on a mission",
             description: """
@@ -902,6 +923,10 @@ public enum MCPBridge {
                 return .success(.release(try decoder.decode(ReleaseArguments.self, from: arguments).call))
             case "scope_usage":
                 return .success(.usage(try decoder.decode(UsageParams.self, from: arguments)))
+            case "scope_task_review":
+                let review = try decoder.decode(TaskReviewArguments.self, from: arguments)
+                return .success(.threadNew(ThreadNewParams(driver: review.driver, task: review.task, prompt: review.focus,
+                                                           model: review.model, review: true)))
             case "scope_task_verify":
                 return .success(.taskVerify(try decoder.decode(TaskVerifyParams.self, from: arguments)))
             case "scope_task_milestone_add":
@@ -1010,6 +1035,7 @@ public enum MCPBridge {
             "scope_task_restore_checkpoint": taskID.merging(["n": .rename("number"), "checkpoint": .rename("number")]) { $1 },
             // Not `name` for the topic: on a task, the name is the task's own.
             "scope_task_topic": taskID.merging(["remove": .rename("clear")]) { $1 },
+            "scope_task_review": taskID.merging(["prompt": .rename("focus"), "message": .rename("focus")]) { $1 },
             "scope_task_verify": taskID.merging(["check": .wrap("add"), "checks": .rename("add"), "command": .wrap("add"),
                                                 "commands": .rename("add")]) { $1 },
             "scope_task_milestone_add": taskID.merging(["validate": .rename("validation"), "command": .rename("validation"),
@@ -1246,6 +1272,13 @@ public enum MCPBridge {
     }
 
     /// `scope_task_new` arguments: snake_case, as JSON Schema and agents prefer.
+    struct TaskReviewArguments: Decodable {
+        var task: String?
+        var focus: String?
+        var driver: String?
+        var model: String?
+    }
+
     struct TaskNewArguments: Decodable {
         var prompt: String
         var scope: String?

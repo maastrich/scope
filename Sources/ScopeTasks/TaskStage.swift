@@ -92,7 +92,7 @@ public enum TaskStage: String, Codable, Sendable, CaseIterable, Comparable {
             "2. **Design** — read the code, then write the plan before editing: the files that change, the order, the tests, what could break. Iterate until someone else could implement from the plan alone.",
             "3. **Build** — implement the plan in small commits. If the implementation diverges, update the plan.",
             "4. **Test** — \(verify) For a bug, write the failing test first. Report evidence, not a claim: paste the output.",
-            "5. **Deploy** — open the pull request once the checks pass. Scope sends CI failures, review comments and conflicts back to this thread: fix them until it is mergeable.",
+            "5. **Deploy** — once the checks pass, have a change that is more than trivial read by a second agent — `scope task review` — and fix what it marks Important; then open the pull request. Scope sends CI failures, review comments and conflicts back to this thread: fix them until it is mergeable.",
             "6. **Maintain** — what is left becomes the next intent: say it in your report. A mistake you made twice belongs in the repository's `CLAUDE.md`.",
         ]
     }

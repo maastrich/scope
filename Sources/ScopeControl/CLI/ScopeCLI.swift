@@ -91,6 +91,9 @@ public enum ScopeCLI {
       scope task milestone done [<id|slug>] <n|title>
                                           mark a milestone done: Scope runs its validation and records the
                                           verdict; a failure goes to the milestone's thread (--child <id|slug>)
+      scope task review [<id|slug>]       open a reviewer on the task (default: the caller's own): a second agent with
+                                          a fresh context reads the change against the brief, changes nothing, and
+                                          sends its findings to the task's thread (--driver, --model, --focus <text>)
       scope task verify [<id|slug>]       run the task's checks in its sandbox (default: the caller's own task) and
                                           record the verdict; the answer carries the log of each failure.
                                           --add <command> names a check first (repeatable): a command that exits 0
@@ -610,6 +613,22 @@ public enum ScopeCLI {
                 default:
                     throw UsageError(message: "task milestone commands: add, done", usage: usage)
                 }
+            }
+            if sub == "review" {
+                var words: [String] = []
+                var parameters = ThreadNewParams(review: true)
+                let shared = try options(&rest, command: "task review", positional: { words.append($0) }, specific: { flag, value in
+                    switch flag {
+                    case "--driver": parameters.driver = try value()
+                    case "--model": parameters.model = try value()
+                    case "--focus": parameters.prompt = try value()
+                    default: return false
+                    }
+                    return true
+                })
+                guard words.count <= 1 else { throw UsageError(message: "task review takes one task id or slug at most", usage: usage) }
+                parameters.task = words.first
+                return .call(.threadNew(parameters), shared)
             }
             if sub == "verify" {
                 var words: [String] = []
