@@ -94,6 +94,31 @@ public struct MilestoneAddParams: Codable, Sendable, Equatable {
     }
 }
 
+/// `scope task verify [<task>] [--add <command>]… [--no-run]` — the task's checks (`TaskChecks`): the commands that
+/// prove its work. `add` names new ones; unless `run` is false, every check then runs in the sandbox and the answer
+/// waits for the verdict.
+public struct TaskVerifyParams: Codable, Sendable, Equatable {
+    /// The task, by id or slug; `nil` is the caller's own.
+    public var task: String?
+    /// Commands to add to the checks before running them.
+    public var add: [String]
+    /// Run the checks (the default). `false` only records the ones added.
+    public var run: Bool
+
+    public init(task: String? = nil, add: [String] = [], run: Bool = true) {
+        self.task = task
+        self.add = add
+        self.run = run
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        task = try container.decodeIfPresent(String.self, forKey: .task)
+        add = try container.decodeIfPresent([String].self, forKey: .add) ?? []
+        run = try container.decodeIfPresent(Bool.self, forKey: .run) ?? true
+    }
+}
+
 /// `scope task milestone done [<task>] <n|title> [--child <slug>]`.
 public struct MilestoneDoneParams: Codable, Sendable, Equatable {
     public var task: String?

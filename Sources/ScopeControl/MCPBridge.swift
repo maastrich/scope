@@ -237,13 +237,14 @@ public enum MCPBridge {
             repository cannot go. worktree: a worktree added with scope_task_branch_add (target is its branch). \
             pull-request: Scope forgets the pull request (target 123, #123 or its URL) and never binds it again; it is \
             NOT closed on GitHub. issue: the task stops naming its issue. topic: out of its topic, filed nowhere. \
-            milestone: one milestone of a mission (target its number, id or title). Without a task, the task you run in.
+            milestone: one milestone of a mission (target its number, id or title). check: one check of the task \
+            (target its number, id or command). Without a task, the task you run in.
             """,
             schema: """
             {"type":"object","properties":{\
             "task":{"type":"string","description":"Task id or slug; omitted means the task you run in."},\
-            "element":{"type":"string","enum":["repo","worktree","pull-request","issue","topic","milestone"],"description":"What to remove."},\
-            "target":{"type":"string","description":"Which one: the repository path, the branch, the pull request, the milestone. None for issue and topic."},\
+            "element":{"type":"string","enum":["repo","worktree","pull-request","issue","topic","milestone","check"],"description":"What to remove."},\
+            "target":{"type":"string","description":"Which one: the repository path, the branch, the pull request, the milestone, the check. None for issue and topic."},\
             "repo":{"type":"string","description":"For worktree: the repository, when the branch is a worktree of several."},\
             "scope":{"type":"string","description":"Slug, name, id or path of its scope, when the slug exists in several."}\
             },"required":["element"],"additionalProperties":false}
@@ -314,7 +315,8 @@ public enum MCPBridge {
             "attempts":{"type":"integer","minimum":1,"maximum":9,"description":"Run the brief this many ways: N sibling tasks under one topic named after the brief, branches <branch>-a1..N, same prompt, which the user compares in Scope and keeps one of (the others are archived, branches kept). Worth it for a brief whose best approach is uncertain; each attempt counts against the agents' task budget, and the call is refused with the number when N exceeds what is left. Default 1."},\
             "models":{"type":"array","items":{"type":"string"},"description":"With attempts: the model of each attempt — one for all, or one per attempt."},\
             "drivers":{"type":"array","items":{"type":"string"},"description":"With attempts: the driver of each attempt — one for all, or one per attempt."},\
-            "mission":{"type":"boolean","description":"A mission: the prompt is a goal too big for one task. Its agent is told to split it into milestones (scope_task_milestone_add), open one child task at a time and mark each done (scope_task_milestone_done) so Scope validates it before the next opens."}\
+            "mission":{"type":"boolean","description":"A mission: the prompt is a goal too big for one task. Its agent is told to split it into milestones (scope_task_milestone_add), open one child task at a time and mark each done (scope_task_milestone_done) so Scope validates it before the next opens."},\
+            "verify":{"type":"array","items":{"type":"string"},"description":"What done means: shell commands that exit 0 in the sandbox when the work is done (the test suite, a build, a linter). The task's agent is told to run them with scope_task_verify before it reports, and Scope keeps the verdict. Give them whenever you know how the work is proved."}\
             },"required":["prompt"],"additionalProperties":false}
             """,
             readOnly: false,
@@ -584,6 +586,25 @@ public enum MCPBridge {
             """,
             readOnly: false,
             destructive: true
+        ),
+        MCPTool(
+            name: "scope_task_verify",
+            title: "Run a task's checks",
+            description: """
+            Runs the checks of a task — the commands that prove its work — in its sandbox, one after the other, and \
+            records each verdict: passed (exit 0) or failed, with the end of the log in the answer. Call it before \
+            you report a task done, and report the verdict rather than a claim. add names new checks first: a \
+            command that comes back pass or fail (the test suite, a build, a linter), worth registering as soon as \
+            you know how the work is proved. The checks share 30 minutes. Omit task from inside the task.
+            """,
+            schema: """
+            {"type":"object","properties":{\
+            "task":{"type":"string","description":"Task id or slug; omitted means the task you run in. An agent verifies its own task only."},\
+            "add":{"type":"array","items":{"type":"string"},"description":"Shell commands to add to the task's checks before running them; each must exit 0 when the work is done."},\
+            "run":{"type":"boolean","description":"Run the checks (default true). false only records the ones added."}\
+            },"additionalProperties":false}
+            """,
+            readOnly: false
         ),
         MCPTool(
             name: "scope_task_milestone_add",
@@ -880,6 +901,8 @@ public enum MCPBridge {
                 return .success(.release(try decoder.decode(ReleaseArguments.self, from: arguments).call))
             case "scope_usage":
                 return .success(.usage(try decoder.decode(UsageParams.self, from: arguments)))
+            case "scope_task_verify":
+                return .success(.taskVerify(try decoder.decode(TaskVerifyParams.self, from: arguments)))
             case "scope_task_milestone_add":
                 return .success(.milestoneAdd(try decoder.decode(MilestoneAddParams.self, from: arguments)))
             case "scope_task_milestone_done":
@@ -975,6 +998,7 @@ public enum MCPBridge {
                 "message": .rename("prompt"), "name": .rename("title"),
                 "pr": .rename("start_pr"), "pull_request": .rename("start_pr"),
                 "issue_number": .rename("issue"), "github_issue": .rename("issue"),
+                "checks": .rename("verify"), "check": .wrap("verify"), "done_when": .rename("verify"),
             ],
             "scope_task_archive": taskID,
             "scope_task_close": taskID,
@@ -985,6 +1009,8 @@ public enum MCPBridge {
             "scope_task_restore_checkpoint": taskID.merging(["n": .rename("number"), "checkpoint": .rename("number")]) { $1 },
             // Not `name` for the topic: on a task, the name is the task's own.
             "scope_task_topic": taskID.merging(["remove": .rename("clear")]) { $1 },
+            "scope_task_verify": taskID.merging(["check": .wrap("add"), "checks": .rename("add"), "command": .wrap("add"),
+                                                "commands": .rename("add")]) { $1 },
             "scope_task_milestone_add": taskID.merging(["validate": .rename("validation"), "command": .rename("validation"),
                                                        "name": .rename("title"), "child_task": .rename("child")]) { $1 },
             "scope_task_milestone_done": taskID.merging(["n": .rename("milestone"), "number": .rename("milestone"),
@@ -1239,9 +1265,10 @@ public enum MCPBridge {
         var models: [String]?
         var drivers: [String]?
         var mission: Bool?
+        var verify: [String]?
 
         private enum CodingKeys: String, CodingKey {
-            case prompt, scope, repos, branch, title, slug, driver, model, topic, deliverable, issue, attempts, models, drivers, mission
+            case prompt, scope, repos, branch, title, slug, driver, model, topic, deliverable, issue, attempts, models, drivers, mission, verify
             case startPR = "start_pr"
             case dryRun = "dry_run"
             case openThread = "open_thread"
@@ -1252,7 +1279,8 @@ public enum MCPBridge {
             TaskNewParams(prompt: prompt, scope: scope, repos: repos ?? [], branch: branch, title: title,
                           slug: slug, driver: driver, dryRun: dryRun ?? false, openThread: openThread ?? true,
                           runSetup: runSetup ?? true, topic: topic, startPR: startPR, deliverable: deliverable, model: model, issue: issue,
-                          attempts: attempts ?? 1, models: models ?? [], drivers: drivers ?? [], mission: mission ?? false)
+                          attempts: attempts ?? 1, models: models ?? [], drivers: drivers ?? [], mission: mission ?? false,
+                          checks: verify ?? [])
         }
     }
 }

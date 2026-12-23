@@ -231,6 +231,10 @@ public struct AutomationPolicy: Sendable, Equatable {
                 // Bookkeeping on a mission the agent is part of: nothing opened, nothing removed. The service checks
                 // that the caller works in that mission or in one of its tasks.
                 return .allow
+            case .taskVerify:
+                // Commands in a sandbox, which an agent of the task runs anyway, and their verdict on the record:
+                // the feedback loop must cost nothing to use. The service keeps an agent to its own task.
+                return .allow
             case .configSet:
                 return .refuse(.denied("only the user may change Scope's settings", rule: .userOnly))
             case .taskTry:
@@ -262,9 +266,9 @@ public struct AutomationPolicy: Sendable, Equatable {
                 // task it joins already holds its share.
                 approval = settings.tasks
             case .taskRemove:
-                // A topic or a milestone is a label on the task, like `task.topic` and `task.milestone.add`. A
+                // A topic, a milestone or a check is a label on the task, like `task.topic` and `task.milestone.add`. A
                 // repository, a worktree, a pull request or the issue changes what the task holds: archive's approval.
-                if case .taskRemove(let params) = call, params.element == .topic || params.element == .milestone { return .allow }
+                if case .taskRemove(let params) = call, [.topic, .milestone, .check].contains(params.element) { return .allow }
                 approval = settings.tasks
             case .taskSweep:
                 // A preview reads.
@@ -455,6 +459,8 @@ public struct AutomationPolicy: Sendable, Equatable {
         case .scheduleRun(let params): "run the schedule “\(params.name)” now"
         case .milestoneAdd(let params): "add the milestone “\(params.title)”" + (params.task.map { " to \($0)" } ?? "")
         case .milestoneDone(let params): "mark the milestone \(params.milestone) done" + (params.task.map { " on \($0)" } ?? "")
+        case .taskVerify(let params):
+            (params.run ? "run the checks of " : "name a check on ") + (params.task.map { "the task “\($0)”" } ?? "its own task")
         case .taskBranchAdd(let params):
             "add a worktree on \(params.branch) to " + (params.task.map { "the task “\($0)”" } ?? "its own task")
                 + (params.repo.map { " (\($0))" } ?? "")
@@ -488,6 +494,7 @@ public struct AutomationPolicy: Sendable, Equatable {
         case .issue: "the issue"
         case .topic: "the topic"
         case .milestone: "the milestone\(target)"
+        case .check: "the check\(target)"
         }
     }
 }

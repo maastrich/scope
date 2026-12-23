@@ -145,7 +145,7 @@ public actor TaskManager {
         pullRequest: LinkedPullRequest? = nil, scopeRepos: [String] = [], repoSummaries: [RepoContextSummary] = [],
         contextFiles: [String] = [], createdBy: String? = nil, topic: String? = nil, parentTask: TaskID? = nil,
         origin: ThreadOrigin? = nil, deliverable: String? = nil, issue: LinkedIssue? = nil,
-        attempt: TaskAttempt? = nil, mission: Bool = false
+        attempt: TaskAttempt? = nil, mission: Bool = false, checks: [String] = []
     ) async throws -> TaskRecord {
         let requested = repos.map(TaskRepo.normalize)
         guard !requested.isEmpty else { throw TaskError.invalidRepoSelection("a task needs at least one repository") }
@@ -177,6 +177,7 @@ public actor TaskManager {
             deliverable: deliverable?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty, issue: issue,
             attempt: attempt, mission: mission ? Mission() : nil
         )
+        for command in checks { _ = TaskChecks.add(command, to: &record.checks) }
 
         var created: [(TaskRepo, branchWasNew: Bool)] = []
         do {
@@ -284,6 +285,13 @@ public actor TaskManager {
     /// Replaces the milestones of a mission (`Mission`): the add, the done and the validation's verdict all land here.
     public func setMission(_ mission: Mission, for id: TaskID) async throws -> TaskRecord {
         try await mutate(id) { $0.mission = mission }
+    }
+
+    /// Changes the checks of a task (`TaskChecks`): one added, one removed, a verdict recorded. `change` works on the
+    /// list as it is when the write lands, so a check added while another ran is kept.
+    @discardableResult
+    public func updateChecks(for id: TaskID, _ change: @Sendable (inout [TaskCheck]) -> Void) async throws -> TaskRecord {
+        try await mutate(id) { change(&$0.checks) }
     }
 
     /// Applies `change` to the task's record and saves it. The write suspends this actor; a change that lands on the

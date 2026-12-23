@@ -121,7 +121,7 @@ extension AppModel {
         var signals: [InspectorSection: InspectorPlacement.Signal] = [:]
 
         let hasPlan = threads.contains { $0.isAlive && $0.activity.plan != nil }
-        signals[.plan] = .init(hasContent: hasPlan || !(task.record.mission?.milestones.isEmpty ?? true))
+        signals[.plan] = .init(hasContent: hasPlan || !(task.record.mission?.milestones.isEmpty ?? true) || !task.record.checks.isEmpty)
 
         signals[.delta] = .init(hasContent: changedFileCount(of: task) > 0)
 

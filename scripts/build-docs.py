@@ -944,6 +944,36 @@ compare); a file whose name is taken by another memory is a conflict, listed and
 (<code>MEMORY.md</code>) gains a line per copied file, and the report warns when it grows past the 200 lines or
 25 kB Claude Code loads.</p>
 
+<h2 id="stages">Stages and checks</h2>
+<p>A task moves through six stages, the ones of Anthropic's
+<a href="https://claude.com/blog/the-ai-native-sdlc-playbook">AI-native SDLC playbook</a>, under their names:</p>
+<table>
+  <tr><th>Stage</th><th>The task is there when</th></tr>
+  <tr><td><b>Plan</b></td><td>it has its brief — the intent — and nothing else yet</td></tr>
+  <tr><td><b>Design</b></td><td>its agent has a plan (plan mode, a to-do list) and has not changed a file</td></tr>
+  <tr><td><b>Build</b></td><td>files are changing in the sandbox</td></tr>
+  <tr><td><b>Test</b></td><td>its checks were run on the changes, whatever they said</td></tr>
+  <tr><td><b>Deploy</b></td><td>a pull request is open: review, CI, conflicts</td></tr>
+  <tr><td><b>Maintain</b></td><td>the pull request merged</td></tr>
+</table>
+<p>Nobody sets the stage. Scope reads it from what the task holds, so it never says more than the work does: a
+pull request closed without a merge puts the task back where its sandbox says it is. The Plan card of the
+inspector shows the six in a line with the one reached, and <code>scope task show</code> prints it. The task's
+context file carries a short <b>How to work</b> section, one line per stage, so the agent works in that order:
+restate the intent, write the plan before editing, small commits, a feedback loop, evidence instead of a claim.</p>
+<p>A task's <b>checks</b> are the commands that prove its work — what “done” means. Give them with the brief, or
+let the agent name them once it knows how the work is proved:</p>
+<pre><code>scope task new "fix the login redirect" --verify "pnpm test auth" --verify "pnpm build"
+scope task verify --add "pnpm lint"     <span class="c"># from the task's thread: name one more, then run them all</span>
+scope task verify                       <span class="c"># run them, record each verdict, print the log of a failure</span></code></pre>
+<p><code>scope task verify</code> runs each command in the task's sandbox with the task's variables, thirty minutes
+for the lot, and keeps the verdict on the task: <i>passed</i> on exit 0, <i>failed</i> otherwise with the end of
+the log. An agent verifies its own task, without approval. The <b>Done when</b> field of the New Task sheet takes
+one command; the Plan card lists the checks with their state, the log of a failure on hover, and <b>Run</b> — run
+from there, a failure is sent to the task's thread. Nothing is blocked by a failing check: it is what you read
+first, not a gate. <code>scope task remove check &lt;n&gt;</code> takes one out.</p>
+FIG_STAGES
+
 <h2 id="missions">Missions</h2>
 <p>A <b>mission</b> is a task whose prompt is a goal too big for one task: <code>scope task new --mission</code>,
 <code>mission: true</code> in the MCP tool, or the <b>Mission</b> box of the New Task sheet. Its context file tells
@@ -1436,6 +1466,7 @@ scope browser click &lt;ref&gt;           <span class="c"># click what read call
 scope browser type &lt;ref&gt; &lt;text&gt;     <span class="c"># type into a field (--clear, --submit)</span>
 scope browser wait|network          <span class="c"># until a --selector or --text shows, or the page is quiet; its requests</span>
 scope browser compare [/route]      <span class="c"># the route on the base branch's server and the task's, diffed (--before, --after)</span>
+scope task verify [&lt;id|slug&gt;]        <span class="c"># run the task's checks and record the verdict (--add, --no-run); see <a href="tasks.html#stages">stages and checks</a></span>
 scope task milestone add|done [&lt;id|slug&gt;] … <span class="c"># a mission's milestones (--validate, --child); see <a href="tasks.html#missions">missions</a></span>
 scope schedule list|run [&lt;name&gt;]      <span class="c"># the scheduled prompts: next fire and last run; or fire one now</span>
 scope gc [--dry-run]                <span class="c"># run the automatic cleanup now; --dry-run also weighs the sandboxes</span>
@@ -1611,7 +1642,7 @@ Debug build answers <code>scope-debug://</code> instead.</p>
 <code>scope_thread_close</code>, <code>scope_task_new</code>, <code>scope_task_archive</code>,
 <code>scope_task_close</code>, <code>scope_task_restore</code>, <code>scope_task_rebase</code>, <code>scope_task_branch_add</code>,
 <code>scope_task_branch_list</code>, <code>scope_task_branch_remove</code>, <code>scope_task_remove</code>,
-<code>scope_task_sweep</code>, <code>scope_task_checkpoints</code>,
+<code>scope_task_sweep</code>, <code>scope_task_verify</code>, <code>scope_task_checkpoints</code>,
 <code>scope_task_restore_checkpoint</code>, <code>scope_browser_open</code>, <code>scope_browser_read</code>,
 <code>scope_browser_screenshot</code>, <code>scope_browser_console</code>, <code>scope_browser_click</code>,
 <code>scope_browser_type</code>, <code>scope_browser_wait</code>, <code>scope_browser_network</code>,
@@ -2031,6 +2062,7 @@ its optional signing secrets.</p>
 FIGURES = {
     "FIG_NEWTASK": figure("newtask-proposal", "The driver’s proposal, all three fields editable."),
     "FIG_AGENT": figure("agent-thread-full", "Claude Code running in a task sandbox, prompt already sent."),
+    "FIG_STAGES": figure("task-stages", "The Plan card: the stage the task has reached, and its checks with the verdict of their last run.", "shot narrow"),
     "FIG_PALETTE": figure("palette", "The command palette: actions, files, repositories and threads in one field."),
     "FIG_AGENT_DELTA": figure("agent-delta", "The whole window: a task's thread on the left, the task's diff in the inspector on the right."),
     "FIG_DELTA": figure("delta-files", "Delta groups the changed files by repository."),

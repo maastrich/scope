@@ -30,14 +30,17 @@ struct PlanCard: View {
     @ViewBuilder
     private func summary(_ task: TaskState) -> some View {
         let plans = plans(of: task)
+        let stage = model.stage(of: task).title
         if let mission = task.record.mission, !mission.milestones.isEmpty {
             let (reached, total) = mission.progress
             let step = plans.first?.plan.currentStep.map { " · \($0.label)" } ?? ""
             Text("\(reached)/\(total) milestones\(step)")
         } else if let first = plans.first {
-            Text(first.plan.headline)
+            Text("\(stage) · \(first.plan.headline)")
+        } else if let caption = TaskChecks.caption(task.record.checks) {
+            Text("\(stage) · \(caption)")
         } else {
-            Text("no plan yet").foregroundStyle(Ink.tertiary)
+            Text(stage).foregroundStyle(Ink.tertiary)
         }
     }
 
@@ -45,11 +48,20 @@ struct PlanCard: View {
     private func content(_ task: TaskState) -> some View {
         let plans = plans(of: task)
         let mission = task.record.mission
-        if plans.isEmpty, mission?.milestones.isEmpty ?? true {
-            CardEmptyState(title: "No plan yet",
-                           detail: "The agent's todo list and plan-mode output appear here as it works.")
+        let checks = task.record.checks
+        if plans.isEmpty, mission?.milestones.isEmpty ?? true, checks.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                if mission == nil {
+                    StageStrip(stage: model.stage(of: task))
+                        .padding(.horizontal, 10)
+                        .padding(.top, 2)
+                }
+                CardEmptyState(title: "No plan yet",
+                               detail: "The agent's todo list and plan-mode output appear here as it works.")
+            }
         } else {
             VStack(alignment: .leading, spacing: 0) {
+                if mission == nil { StageStrip(stage: model.stage(of: task)) }
                 if let mission, !mission.milestones.isEmpty {
                     milestones(task, mission: mission)
                 } else {
@@ -57,6 +69,7 @@ struct PlanCard: View {
                         ThreadPlanBlock(title: plans.count > 1 ? model.displayTitle(for: entry.session) : nil, plan: entry.plan)
                     }
                 }
+                if !checks.isEmpty { TaskChecksList(task: task) }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)

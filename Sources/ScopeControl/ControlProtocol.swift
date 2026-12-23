@@ -101,6 +101,8 @@ public enum ControlMethod: String, Codable, Sendable, CaseIterable {
     case milestoneAdd = "task.milestone.add"
     /// Marks a milestone done; Scope runs its validation.
     case milestoneDone = "task.milestone.done"
+    /// Runs a task's checks in its sandbox and records the verdict; names new ones (`TaskChecks`).
+    case taskVerify = "task.verify"
     /// A second worktree of a task's repository, on a branch of its own: created and added to the task.
     case taskBranchAdd = "task.branch.add"
     /// Every worktree of a task: repository, branch, folder, which is the task's own.
@@ -123,7 +125,7 @@ public enum ControlMethod: String, Codable, Sendable, CaseIterable {
              .taskBranchList: false
         case .threadNew, .threadStop, .threadRestart, .threadClose, .threadSend, .taskNew, .taskClose, .taskArchive, .taskTopic, .taskRestore,
              .taskRebase, .taskTry, .taskRestoreCheckpoint, .gc, .memory, .topicsRegroup, .configSet, .release, .scheduleRun, .milestoneAdd, .milestoneDone,
-             .taskBranchAdd, .taskBranchRemove, .taskRemove, .taskSweep, .browser: true
+             .taskVerify, .taskBranchAdd, .taskBranchRemove, .taskRemove, .taskSweep, .browser: true
         }
     }
 
@@ -298,6 +300,7 @@ public enum ControlCall: Sendable, Equatable {
     case scheduleRun(ScheduleRunParams)
     case milestoneAdd(MilestoneAddParams)
     case milestoneDone(MilestoneDoneParams)
+    case taskVerify(TaskVerifyParams)
     case taskBranchAdd(TaskBranchAddParams)
     case taskBranchList(TaskBranchListParams)
     case taskBranchRemove(TaskBranchRemoveParams)
@@ -339,6 +342,7 @@ public enum ControlCall: Sendable, Equatable {
         case .scheduleRun: .scheduleRun
         case .milestoneAdd: .milestoneAdd
         case .milestoneDone: .milestoneDone
+        case .taskVerify: .taskVerify
         case .taskBranchAdd: .taskBranchAdd
         case .taskBranchList: .taskBranchList
         case .taskBranchRemove: .taskBranchRemove
@@ -370,6 +374,8 @@ public enum ControlCall: Sendable, Equatable {
         case .release: .seconds(ReleaseParams.serverTimeout + 30)
         // Marking done starts the validation; the answer waits for it, up to its own limit.
         case .milestoneDone: .seconds(1900)
+        // The checks share one validation's bound (`TaskChecks.timeout`); the answer waits for the last.
+        case .taskVerify(let params): .seconds(params.run ? 1900 : 30)
         // A page load is bounded by the app (30 s); a screenshot of a heavy page takes a few more.
         case .browser: .seconds(60)
         // The app answers at the wait's own deadline; the margin covers the reply on the way back.
@@ -701,6 +707,8 @@ public enum TaskRemoveElement: String, Codable, Sendable, CaseIterable {
     case topic
     /// One milestone of a mission.
     case milestone
+    /// One check of the task (`TaskChecks`).
+    case check
 
     /// `pr` and `branch` read as their element on the command line.
     public static func parse(_ word: String) -> TaskRemoveElement? {
@@ -711,6 +719,7 @@ public enum TaskRemoveElement: String, Codable, Sendable, CaseIterable {
         case "issue": .issue
         case "topic": .topic
         case "milestone": .milestone
+        case "check": .check
         default: nil
         }
     }
@@ -718,7 +727,7 @@ public enum TaskRemoveElement: String, Codable, Sendable, CaseIterable {
     /// Whether the element needs a target to name which one (a repository path, a branch, a pull request).
     public var needsTarget: Bool {
         switch self {
-        case .repo, .worktree, .pullRequest, .milestone: true
+        case .repo, .worktree, .pullRequest, .milestone, .check: true
         case .issue, .topic: false
         }
     }
@@ -1141,13 +1150,17 @@ public struct TaskNewParams: Codable, Sendable, Equatable {
     public var drivers: [String]
     /// A mission (`Mission`): the brief is a goal to reach through milestones, each a child task with a validation.
     public var mission: Bool
+    /// The commands that prove the task's work (`TaskRecord.checks`): what "done" means, run by `scope task verify`.
+    public var checks: [String]
 
     public init(prompt: String, scope: String? = nil, repos: [String] = [], branch: String? = nil,
                 title: String? = nil, slug: String? = nil, driver: String? = nil,
                 dryRun: Bool = false, openThread: Bool = true, runSetup: Bool = true, topic: String? = nil,
                 startPR: String? = nil, deliverable: String? = nil, model: String? = nil, issue: String? = nil,
-                attempts: Int = 1, models: [String] = [], drivers: [String] = [], mission: Bool = false) {
+                attempts: Int = 1, models: [String] = [], drivers: [String] = [], mission: Bool = false,
+                checks: [String] = []) {
         self.prompt = prompt
+        self.checks = checks
         self.issue = issue
         self.attempts = attempts
         self.models = models
@@ -1190,6 +1203,7 @@ public struct TaskNewParams: Codable, Sendable, Equatable {
         models = try container.decodeIfPresent([String].self, forKey: .models) ?? []
         drivers = try container.decodeIfPresent([String].self, forKey: .drivers) ?? []
         mission = try container.decodeIfPresent(Bool.self, forKey: .mission) ?? false
+        checks = try container.decodeIfPresent([String].self, forKey: .checks) ?? []
     }
 }
 

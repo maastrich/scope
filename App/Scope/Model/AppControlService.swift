@@ -228,6 +228,8 @@ final class AppControlService: ControlService {
             return await addMilestone(params, from: origin, caller: caller)
         case .milestoneDone(let params):
             return await markMilestoneDone(params, from: origin, caller: caller)
+        case .taskVerify(let params):
+            return await verify(params, from: origin, caller: caller)
         case .taskBranchAdd(let params):
             return await addBranch(params, from: origin, caller: caller)
         case .taskBranchList(let params):
@@ -438,6 +440,16 @@ final class AppControlService: ControlService {
                 return done("removed the milestone “\(removed.title)” from \(mission.record.slug)\n\(mission.record.mission?.caption ?? "")")
             } catch {
                 return .failure(.failed("could not remove the milestone \(target)", error: error))
+            }
+        case .check:
+            do {
+                let removed = try await model.removeCheck(target, of: task, by: requester)
+                let left = TaskChecks.caption(model.task(task.id)?.record.checks ?? []) ?? "no check left"
+                return done("removed the check `\(removed.command)` from \(slug)\n\(left)")
+            } catch {
+                return .failure(.notFound("\(target) is not a check of \(slug)",
+                                          detail: task.record.checks.isEmpty ? "The task has none."
+                                              : TaskChecks.report(task.record.checks)))
             }
         }
     }
@@ -691,6 +703,50 @@ final class AppControlService: ControlService {
                 lines.append("every milestone is reached: report on the mission")
             }
             return .success(.action(ActionResult(message: lines.joined(separator: "\n"), task: mission.record.id.rawValue), .milestoneDone))
+        }
+    }
+
+    // MARK: Checks
+
+    /// `task.verify`: names checks on a task, then runs them all in its sandbox and answers with the verdict. An agent
+    /// verifies the task its thread runs in, nobody else's: the commands run with that task's environment.
+    private func verify(_ params: TaskVerifyParams, from origin: ControlOrigin,
+                        caller: ControlCaller) async -> Result<ControlResultPayload, ControlError> {
+        let task: TaskState
+        switch resolveTaskOrOwn(params.task, scope: nil, from: origin, caller: caller, verb: "verify") {
+        case .failure(let error): return .failure(error)
+        case .success(let match): task = match
+        }
+        let slug = task.record.slug
+        guard !task.isArchived else {
+            return .failure(.badRequest("\(slug) is archived", detail: "Restore it first: `scope task restore \(slug)`."))
+        }
+        let ownThread: Bool = if case .thread(let id, _) = origin { model.threads(in: task.id).contains { $0.id == id } } else { false }
+        if origin.isAgent, !ownThread {
+            return .failure(.denied("an agent may only verify its own task",
+                                    detail: "The task \(slug) is not the one your thread runs in. Ask the user, or its own thread."))
+        }
+        if !params.add.isEmpty {
+            if case .failure(let error) = await model.addChecks(params.add, to: task) { return .failure(error) }
+        }
+        guard params.run else {
+            return .success(.action(ActionResult(message: "the checks of \(slug):\n" + TaskChecks.report(task.record.checks),
+                                                 task: task.record.id.rawValue), .taskVerify))
+        }
+        guard !task.record.checks.isEmpty else {
+            return .failure(.badRequest("\(slug) names no check",
+                                        detail: "Name what proves the work: `scope task verify --add \"<command>\"` (a command that exits 0 when it is done)."))
+        }
+        // From the task's own thread the answer is the feedback; from anywhere else the failure goes to that thread.
+        switch await model.verify(task, notify: !ownThread) {
+        case .failure(let error): return .failure(error)
+        case .success(let checks):
+            let headline = switch TaskChecks.verdict(checks) {
+            case .passed: "every check of \(slug) passes"
+            case .failed: "the checks of \(slug) do not all pass: fix what fails and verify again"
+            case .pending, .none: "the checks of \(slug) did not all run"
+            }
+            return .success(.action(ActionResult(message: headline + "\n" + TaskChecks.report(checks), task: task.record.id.rawValue), .taskVerify))
         }
     }
 
@@ -1245,6 +1301,8 @@ final class AppControlService: ControlService {
             return .failure(.notFound("no task “\(params.task)”, open, archived or closed since the history began"))
         }
         if let task = model.tasks.first(where: { $0.record.id.rawValue == result.task.id }) {
+            if !task.isArchived { result.stage = model.stage(of: task).title }
+            result.checks = task.record.checks.map { .init(command: $0.command, state: $0.state.rawValue, exit: $0.exit, ranAt: $0.ranAt) }
             result.pullRequest = pullRequestSummary(for: task)
             result.pullRequests = pullRequestSummaries(for: task)
         }
@@ -1586,7 +1644,8 @@ final class AppControlService: ControlService {
                                                repos: repos, startPoint: startPoint, openThread: params.openThread,
                                                runSetup: params.runSetup, threadOrigin: threadOrigin, createdBy: caller.client,
                                                topic: topic, parentTask: parentTask?.id, deliverable: params.deliverable,
-                                               model: requestedModel, issue: request.issue, mission: params.mission)
+                                               model: requestedModel, issue: request.issue, mission: params.mission,
+                                               checks: params.checks)
         } catch {
             return .failure(.failed("Scope could not create the task", error: error))
         }
