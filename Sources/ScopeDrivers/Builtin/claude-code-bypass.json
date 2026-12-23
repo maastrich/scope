@@ -69,6 +69,7 @@
     "--model",
     "{model}"
   ],
+  "planFirst": ["claude", "--allow-dangerously-skip-permissions", "--permission-mode", "plan"],
   "models": [
     "claude-fable-5-1",
     "claude-opus-5-5",
@@ -80,5 +81,5 @@
   },
   "icon": "asterisk",
   "builtin": true,
-  "version": 8
+  "version": 9
 }

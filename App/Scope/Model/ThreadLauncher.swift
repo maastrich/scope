@@ -66,6 +66,7 @@ struct ThreadLauncher {
             appVersion: env.appVersion,
             adapterArguments: adapterArguments,
             additionalDirectories: task?.additionalDirectories(forCwd: record.cwd) ?? [],
+            planFirst: record.planFirst == true,
             helpers: helpersDirectory
         )
         if let task {

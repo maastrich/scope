@@ -52,6 +52,7 @@ struct NewTaskSheet: View {
     @State private var mission = false
     /// *Done when*: the command that proves the work (`TaskRecord.checks`); several are joined with `&&` by the user.
     @State private var doneWhen = ""
+    @State private var planFirst = false
     /// The branch Create asked for is checked out in another working tree: which one, said in words.
     @State private var checkedOut: (branch: String, holder: String)?
     @State private var error: String?
@@ -289,6 +290,15 @@ struct NewTaskSheet: View {
                     .autocorrectionDisabled()
                     .scopeFieldBox(focused: false)
                     .usageID("done-when", label: "Done when")
+            }
+        }
+        if selectedProfile?.acceptsPlanFirst == true {
+            SheetGroup(caption: "The agent starts in plan mode: it reads the code and writes its plan, and changes nothing until you approved the plan in its thread. Off, it plans and builds without stopping.") {
+                Toggle("Review the plan first", isOn: $planFirst)
+                    .toggleStyle(.checkbox)
+                    .font(.scopeBody)
+                    .disabled(mission || attempts > 1)
+                    .usageID("plan-first", label: "Review the plan first")
             }
         }
         SheetGroup(caption: "A mission's prompt is a goal too big for one task. Its agent is asked to split it into milestones, open one child task at a time, and mark each done so Scope validates it (a command run in the sandbox) before the next opens.") {
@@ -677,7 +687,8 @@ struct NewTaskSheet: View {
                     try await model.createTask(proposal, prompt: await model.expandMentions(request), driverID: driverID,
                                                in: scope.id, repos: repos, startPoint: startPoint, runSetup: runSetup,
                                                issue: resolution?.issue, mission: mission,
-                                               checks: [doneWhen].filter { $0.contains { !$0.isWhitespace } })
+                                               checks: [doneWhen].filter { $0.contains { !$0.isWhitespace } },
+                                               planFirst: planFirst && !mission && selectedProfile?.acceptsPlanFirst == true)
                 }
                 dismiss()
             } catch TaskError.branchAlreadyCheckedOut(_, let busy, let path) {

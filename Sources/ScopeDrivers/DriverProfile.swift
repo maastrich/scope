@@ -90,6 +90,12 @@ public struct DriverProfile: Codable, Sendable, Equatable, Identifiable {
     /// after a `headless` argv when a headless run is given one. Nil → the driver takes no model: a thread opened
     /// with one is refused by the control protocol and the menus offer none.
     public var modelArgs: [String]?
+    /// The whole argv of a fresh launch that starts in the driver's plan mode, where it reads and plans but edits
+    /// nothing until its plan is approved: `["claude", "--permission-mode", "plan"]` for Claude Code. It stands in
+    /// for `command` + `args` rather than adding to them, because a profile's own arguments may contradict it
+    /// (`--dangerously-skip-permissions` wins over `--permission-mode plan`). Never used on a resume: the session
+    /// keeps the mode it reached. Nil → the driver has no plan mode and a plan-first task is refused.
+    public var planFirst: [String]?
     /// The models the driver is known to take, offered by the New Thread menus and Settings; any other string
     /// still goes through `modelArgs`. Nil → a free field only.
     public var models: [String]?
@@ -118,6 +124,7 @@ public struct DriverProfile: Codable, Sendable, Equatable, Identifiable {
         prompt: [String]? = nil,
         addDir: [String]? = nil,
         modelArgs: [String]? = nil,
+        planFirst: [String]? = nil,
         models: [String]? = nil,
         adapter: Adapter? = nil,
         builtin: Bool? = nil,
@@ -138,6 +145,7 @@ public struct DriverProfile: Codable, Sendable, Equatable, Identifiable {
         self.prompt = prompt
         self.addDir = addDir
         self.modelArgs = modelArgs
+        self.planFirst = planFirst
         self.models = models
         self.adapter = adapter
         self.builtin = builtin
@@ -163,6 +171,7 @@ public struct DriverProfile: Codable, Sendable, Equatable, Identifiable {
         prompt = try container.decodeIfPresent([String].self, forKey: .prompt)
         addDir = try container.decodeIfPresent([String].self, forKey: .addDir)
         modelArgs = try container.decodeIfPresent([String].self, forKey: .modelArgs)
+        planFirst = try container.decodeIfPresent([String].self, forKey: .planFirst)
         models = try container.decodeIfPresent([String].self, forKey: .models)
         adapter = try container.decodeIfPresent(Adapter.self, forKey: .adapter)
         builtin = try container.decodeIfPresent(Bool.self, forKey: .builtin)
@@ -181,6 +190,9 @@ public struct DriverProfile: Codable, Sendable, Equatable, Identifiable {
 
     /// `true` when the profile says how a model is passed (`modelArgs`).
     public var acceptsModel: Bool { !(modelArgs ?? []).isEmpty }
+
+    /// `true` when the profile says how the driver starts in plan mode (`planFirst`).
+    public var acceptsPlanFirst: Bool { !(planFirst ?? []).isEmpty }
 
     /// The models the profile lists, trimmed and without blanks or duplicates, in the profile's order.
     public var knownModels: [String] {
@@ -203,7 +215,7 @@ public struct DriverProfile: Codable, Sendable, Equatable, Identifiable {
     }
 
     /// Checks the id, the command and every `{placeholder}` used in `args`, `resume`, `headless`,
-    /// `headlessLight`, `headlessAssist`, `prompt`, `addDir`, `modelArgs` and `env`.
+    /// `headlessLight`, `headlessAssist`, `prompt`, `addDir`, `modelArgs`, `planFirst` and `env`.
     public func validate() throws(DriverProfileError) {
         guard Self.isValidID(id) else { throw .invalidID(id) }
         guard !command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -218,6 +230,7 @@ public struct DriverProfile: Codable, Sendable, Equatable, Identifiable {
         try Self.checkPlaceholders(in: prompt ?? [], field: "prompt")
         try Self.checkPlaceholders(in: addDir ?? [], field: "addDir")
         try Self.checkPlaceholders(in: modelArgs ?? [], field: "modelArgs")
+        try Self.checkPlaceholders(in: planFirst ?? [], field: "planFirst")
         try Self.checkPlaceholders(in: env.keys.sorted().map { env[$0] ?? "" }, field: "env")
     }
 

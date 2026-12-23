@@ -315,6 +315,7 @@ public enum MCPBridge {
             "attempts":{"type":"integer","minimum":1,"maximum":9,"description":"Run the brief this many ways: N sibling tasks under one topic named after the brief, branches <branch>-a1..N, same prompt, which the user compares in Scope and keeps one of (the others are archived, branches kept). Worth it for a brief whose best approach is uncertain; each attempt counts against the agents' task budget, and the call is refused with the number when N exceeds what is left. Default 1."},\
             "models":{"type":"array","items":{"type":"string"},"description":"With attempts: the model of each attempt — one for all, or one per attempt."},\
             "drivers":{"type":"array","items":{"type":"string"},"description":"With attempts: the driver of each attempt — one for all, or one per attempt."},\
+            "plan":{"type":"boolean","description":"The agent starts in its driver's plan mode: it reads and writes its plan, and edits nothing until the user approved the plan in the thread. For work whose approach the user wants to see first; not with attempts or mission. Refused for a driver without a plan mode (a profile without planFirst)."},\
             "mission":{"type":"boolean","description":"A mission: the prompt is a goal too big for one task. Its agent is told to split it into milestones (scope_task_milestone_add), open one child task at a time and mark each done (scope_task_milestone_done) so Scope validates it before the next opens."},\
             "verify":{"type":"array","items":{"type":"string"},"description":"What done means: shell commands that exit 0 in the sandbox when the work is done (the test suite, a build, a linter). The task's agent is told to run them with scope_task_verify before it reports, and Scope keeps the verdict. Give them whenever you know how the work is proved."}\
             },"required":["prompt"],"additionalProperties":false}
@@ -1266,9 +1267,10 @@ public enum MCPBridge {
         var drivers: [String]?
         var mission: Bool?
         var verify: [String]?
+        var plan: Bool?
 
         private enum CodingKeys: String, CodingKey {
-            case prompt, scope, repos, branch, title, slug, driver, model, topic, deliverable, issue, attempts, models, drivers, mission, verify
+            case prompt, scope, repos, branch, title, slug, driver, model, topic, deliverable, issue, attempts, models, drivers, mission, verify, plan
             case startPR = "start_pr"
             case dryRun = "dry_run"
             case openThread = "open_thread"
@@ -1280,7 +1282,7 @@ public enum MCPBridge {
                           slug: slug, driver: driver, dryRun: dryRun ?? false, openThread: openThread ?? true,
                           runSetup: runSetup ?? true, topic: topic, startPR: startPR, deliverable: deliverable, model: model, issue: issue,
                           attempts: attempts ?? 1, models: models ?? [], drivers: drivers ?? [], mission: mission ?? false,
-                          checks: verify ?? [])
+                          checks: verify ?? [], plan: plan ?? false)
         }
     }
 }

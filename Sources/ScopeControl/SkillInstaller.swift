@@ -38,7 +38,7 @@ public struct SkillInstaller: Sendable {
     public let summaryName: String
 
     /// Bumped whenever `SKILL.md`'s text changes, so installed copies read as outdated and get rewritten.
-    public static let version = 38
+    public static let version = 39
     static let marker = "scope-skill-version:"
 
     public init(userHome: URL, debug: Bool) {
@@ -199,7 +199,7 @@ public struct SkillInstaller: Sendable {
         | Command line | MCP tool and arguments |
         |---|---|
         | `scope list [tasks\\|threads\\|scopes] [--scope S]` | `scope_list` `{kind, scope}` |
-        | `scope task new "<prompt>" [--repo R]… [--branch B] [--pr P] [--issue I] [--title T] [--topic P] [--deliverable F] [--model M] [--attempts N] [--models A,B] [--drivers X,Y] [--mission] [--no-thread] [--no-setup] [--dry-run]` | `scope_task_new` `{prompt, repos: [R], branch, start_pr, issue, title, topic, deliverable, model, attempts, models: [A, B], drivers: [X, Y], mission: true, open_thread: false, run_setup: false, dry_run}` |
+        | `scope task new "<prompt>" [--repo R]… [--branch B] [--pr P] [--issue I] [--title T] [--topic P] [--deliverable F] [--model M] [--attempts N] [--models A,B] [--drivers X,Y] [--verify C]… [--plan] [--mission] [--no-thread] [--no-setup] [--dry-run]` | `scope_task_new` `{prompt, repos: [R], branch, start_pr, issue, title, topic, deliverable, model, attempts, models: [A, B], drivers: [X, Y], verify: [C], plan: true, mission: true, open_thread: false, run_setup: false, dry_run}` |
         | `scope thread new [--task T] [--branch B] [--repo R] [--driver D] [--model M] [--title T] -p "<prompt>"` | `scope_thread_new` `{task, branch, repo, driver, model, title, prompt}` |
         | `scope thread wait <id>… [--any] [--timeout S]` | `scope_thread_wait` `{threads: [id], until: "any", timeout}` |
         | `scope thread read <id> --reply` | `scope_thread_read` `{thread, view: "reply"}` |
@@ -521,6 +521,10 @@ public struct SkillInstaller: Sendable {
           what you touched, a build, a linter): something that comes back pass or fail;
         - `scope task verify` runs them all in the sandbox and answers with each verdict and the log of a failure.
           Fix, verify again, and report the verdict — evidence, not "it should work".
+
+        `--plan` (`plan: true`) on a new task makes its agent **plan first**: it starts in its driver's plan mode and
+        edits nothing until the user approved its plan in the thread. Ask for it only when the user wants to see the
+        approach before the work — the task then waits for them, so not for work meant to run unattended.
 
         Nothing is blocked by a failing check: it is what the user reads first. `scope task show` prints the stage
         and the checks; `scope task remove check <n>` takes one out.

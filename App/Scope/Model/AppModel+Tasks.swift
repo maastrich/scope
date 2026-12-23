@@ -249,7 +249,7 @@ extension AppModel {
         startPoint: TaskStartPoint = .defaultBranch, openThread: Bool = true, runSetup: Bool = true,
         threadOrigin: ThreadOrigin = .user, createdBy: String? = nil, topic: String? = nil, parentTask: TaskID? = nil,
         deliverable: String? = nil, model: String? = nil, issue: Issue? = nil, attempt: TaskAttempt? = nil, mission: Bool = false,
-        checks: [String] = []
+        checks: [String] = [], planFirst: Bool = false
     ) async throws -> TaskState {
         guard let scope = scope(scopeID) else { throw TaskError.persistence("scope not found") }
         let scopeRepos = scope.repos.map(\.id)
@@ -294,7 +294,8 @@ extension AppModel {
         guard openThread else { return state }
         let trimmed = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         await newThread(in: scopeID, driverID: driverID, taskID: record.id,
-                        initialPrompt: trimmed.isEmpty ? nil : trimmed, origin: threadOrigin, model: model)
+                        initialPrompt: trimmed.isEmpty ? nil : trimmed, origin: threadOrigin, model: model,
+                        planFirst: planFirst)
         return state
     }
 

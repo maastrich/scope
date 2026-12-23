@@ -1485,6 +1485,17 @@ final class AppControlService: ControlService {
         case .failure(let error): return .failure(error)
         case .success(let found): requestedModel = found
         }
+        // Refused rather than dropped: the caller would believe the agent waits for an approval it never asks for.
+        if params.plan {
+            if let profile = model.profile(id: params.driver), !profile.acceptsPlanFirst {
+                return .failure(.badRequest("the driver \(profile.id) has no plan mode",
+                                            detail: "Its profile has no \"planFirst\". Pick a driver that does, or drop --plan."))
+            }
+            if params.attempts > 1 || params.mission {
+                return .failure(.badRequest("--plan is for one task",
+                                            detail: "Attempts and missions run unattended; ask for the plan on an ordinary task."))
+            }
+        }
         var startPR: PullRequestReference?
         if let raw = params.startPR {
             guard let reference = PullRequestReference.parse(raw) else {
@@ -1645,7 +1656,7 @@ final class AppControlService: ControlService {
                                                runSetup: params.runSetup, threadOrigin: threadOrigin, createdBy: caller.client,
                                                topic: topic, parentTask: parentTask?.id, deliverable: params.deliverable,
                                                model: requestedModel, issue: request.issue, mission: params.mission,
-                                               checks: params.checks)
+                                               checks: params.checks, planFirst: params.plan)
         } catch {
             return .failure(.failed("Scope could not create the task", error: error))
         }
