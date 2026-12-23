@@ -1196,7 +1196,7 @@ final class AppModel {
     func newThread(in scopeID: ScopeID, driverID: String? = nil, cwdKind: ThreadCwdKind = .scopeRoot, taskID: TaskID? = nil,
                    title customTitle: String? = nil, initialPrompt: String? = nil,
                    origin: ThreadOrigin = .user, model: String? = nil, branch: String? = nil,
-                   topic: String? = nil) async -> ThreadSession? {
+                   topic: String? = nil, planFirst: Bool = false) async -> ThreadSession? {
         guard let scope = scope(scopeID) else { return nil }
         let task = taskID.flatMap(task)
         guard scope.kind != .missing else {
@@ -1256,7 +1256,9 @@ final class AppModel {
             taskID: task?.id.rawValue,
             origin: origin,
             model: resolvedModel(model, profile: profile, in: scope),
-            topic: topic
+            topic: topic,
+            // A driver without a plan mode launches as usual: the control protocol refuses the request before here.
+            planFirst: planFirst && profile.acceptsPlanFirst
         )
         let session = ThreadSession(record: record, profile: profile)
         register(session)

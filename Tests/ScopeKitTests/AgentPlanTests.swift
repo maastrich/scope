@@ -317,6 +317,27 @@ import Testing
         #expect(both.plan?.steps.count == 1)
     }
 
+    @Test func aPlanHandedOverForApprovalIsReadBeforeItIsApproved() throws {
+        // What Claude Code sends when a session in plan mode is ready: `PreToolUse` of `ExitPlanMode`, and nothing
+        // after the user approved.
+        let object: [String: Any] = ["session_id": "s1", "hook_event_name": "PreToolUse", "tool_name": "ExitPlanMode",
+                                     "tool_input": ["plan": Self.planMarkdown, "planFilePath": "/tmp/plan.md"]]
+        let raw = String(decoding: try JSONSerialization.data(withJSONObject: object), as: UTF8.self)
+        let asked = AdapterEvent(threadID: Self.thread, kind: .inputRequested, payload: [HookEvent.toolKey: "ExitPlanMode"],
+                                 raw: raw, receivedAt: Self.at(1))
+        let waiting = Self.fold([asked])
+        #expect(waiting.plan?.title == "Plan card for the inspector")
+        #expect(waiting.pendingRequest?.name == "ExitPlanMode")
+        // Approved: the request is answered, the plan stays.
+        let approved = Self.fold([asked, Self.postToolUse("Edit", input: ["file_path": "a.swift"], 2)])
+        #expect(approved.pendingRequest == nil)
+        #expect(approved.plan?.title == "Plan card for the inspector")
+        // A question is no plan.
+        let question = AdapterEvent(threadID: Self.thread, kind: .inputRequested, payload: [HookEvent.toolKey: "AskUserQuestion"],
+                                    raw: raw.replacingOccurrences(of: "ExitPlanMode", with: "AskUserQuestion"), receivedAt: Self.at(1))
+        #expect(Self.fold([question]).plan == nil)
+    }
+
     @Test func tasksReplaceAPlansStepsButKeepItsTitle() throws {
         let activity = Self.fold([
             Self.postToolUse("ExitPlanMode", input: ["plan": Self.planMarkdown], 1),

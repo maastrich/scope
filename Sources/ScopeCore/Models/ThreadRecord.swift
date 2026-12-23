@@ -30,6 +30,9 @@ public struct ThreadRecord: Codable, Sendable, Equatable, Identifiable {
     /// The model the thread was opened with, passed through the profile's `modelArgs` on every launch and resume
     /// so Relaunch keeps it; `nil` leaves the driver to its own default.
     public var model: String?
+    /// The thread starts in its driver's plan mode (`DriverProfile.planFirst`): it plans, and edits nothing until the
+    /// user approved the plan. Only a fresh launch reads it; a resumed session keeps the mode it reached.
+    public var planFirst: Bool?
     /// Row label, without the driver name: `"acme"`, `"oauth-refresh"`. The icon carries the driver.
     public var title: String
     /// Absolute path used at launch.
@@ -87,7 +90,8 @@ public struct ThreadRecord: Codable, Sendable, Equatable, Identifiable {
         origin: ThreadOrigin? = nil,
         resident: ResidentRole? = nil,
         model: String? = nil,
-        topic: String? = nil
+        topic: String? = nil,
+        planFirst: Bool = false
     ) {
         version = ThreadRecord.currentVersion
         self.id = id
@@ -112,6 +116,7 @@ public struct ThreadRecord: Codable, Sendable, Equatable, Identifiable {
         self.resident = resident
         interruptedTurn = nil
         self.topic = topic
+        self.planFirst = planFirst ? true : nil
     }
 
     /// The origin to reason about, defaulting to the user for records that predate the field.
@@ -123,7 +128,7 @@ public struct ThreadRecord: Codable, Sendable, Equatable, Identifiable {
     private enum CodingKeys: String, CodingKey {
         case version, id, scopeID, scopeRoot, driverID, model, title, cwd, cwdKind, taskID, createdAt
         case lastLaunchedAt, lastExit, launchCount, resumeID, lastState, log, origin
-        case processAlive, relaunchesAtStartup, resident, interruptedTurn, topic
+        case processAlive, relaunchesAtStartup, resident, interruptedTurn, topic, planFirst
     }
 
     // Lenient decoding: only identity, driver and cwd are required.
@@ -152,6 +157,7 @@ public struct ThreadRecord: Codable, Sendable, Equatable, Identifiable {
         resident = (try? container.decodeIfPresent(ResidentRole.self, forKey: .resident)) ?? nil
         interruptedTurn = try container.decodeIfPresent(Date.self, forKey: .interruptedTurn)
         topic = (try? container.decodeIfPresent(String.self, forKey: .topic)) ?? nil
+        planFirst = (try? container.decodeIfPresent(Bool.self, forKey: .planFirst)) ?? nil
     }
 }
 

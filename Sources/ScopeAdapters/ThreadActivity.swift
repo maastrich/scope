@@ -210,7 +210,11 @@ public struct ThreadActivity: Codable, Sendable, Equatable {
         let tool = event.payload[HookEvent.toolKey].flatMap { $0.isEmpty ? nil : $0 }
         // `driver.reported` brings the task hooks (`TaskCreated`, `TaskCompleted`); its other hooks name a tool too
         // (`PostToolUseFailure`), but a call that failed moved nothing, so the tool is not passed on.
-        if event.kind == .driverReported || (event.kind == .turnStarted && tool != nil) {
+        // A plan is read when the agent hands it over for approval (`ExitPlanMode`'s `PreToolUse`), not only once the
+        // call returned: Claude Code reports no `PostToolUse` for an approved plan, and a plan that waits is the one
+        // the user is reading.
+        let proposesPlan = event.kind == .inputRequested && tool == "ExitPlanMode"
+        if event.kind == .driverReported || (event.kind == .turnStarted && tool != nil) || proposesPlan {
             let reported = event.kind == .driverReported ? nil : tool
             // `raw` is cut past a size and then no longer parses; the clamped copy under `hook` may still.
             if let plan = AgentPlan.applying(tool: reported, raw: event.raw, to: plan, at: at)

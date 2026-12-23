@@ -1152,14 +1152,18 @@ public struct TaskNewParams: Codable, Sendable, Equatable {
     public var mission: Bool
     /// The commands that prove the task's work (`TaskRecord.checks`): what "done" means, run by `scope task verify`.
     public var checks: [String]
+    /// The first thread starts in its driver's plan mode (`DriverProfile.planFirst`): the agent plans and edits
+    /// nothing until the user approved its plan in the thread. Refused for a driver without one.
+    public var plan: Bool
 
     public init(prompt: String, scope: String? = nil, repos: [String] = [], branch: String? = nil,
                 title: String? = nil, slug: String? = nil, driver: String? = nil,
                 dryRun: Bool = false, openThread: Bool = true, runSetup: Bool = true, topic: String? = nil,
                 startPR: String? = nil, deliverable: String? = nil, model: String? = nil, issue: String? = nil,
                 attempts: Int = 1, models: [String] = [], drivers: [String] = [], mission: Bool = false,
-                checks: [String] = []) {
+                checks: [String] = [], plan: Bool = false) {
         self.prompt = prompt
+        self.plan = plan
         self.checks = checks
         self.issue = issue
         self.attempts = attempts
@@ -1204,6 +1208,7 @@ public struct TaskNewParams: Codable, Sendable, Equatable {
         drivers = try container.decodeIfPresent([String].self, forKey: .drivers) ?? []
         mission = try container.decodeIfPresent(Bool.self, forKey: .mission) ?? false
         checks = try container.decodeIfPresent([String].self, forKey: .checks) ?? []
+        plan = try container.decodeIfPresent(Bool.self, forKey: .plan) ?? false
     }
 }
 

@@ -961,6 +961,11 @@ pull request closed without a merge puts the task back where its sandbox says it
 inspector shows the six in a line with the one reached, and <code>scope task show</code> prints it. The task's
 context file carries a short <b>How to work</b> section, one line per stage, so the agent works in that order:
 restate the intent, write the plan before editing, small commits, a feedback loop, evidence instead of a claim.</p>
+<p>The one stop in that order is the plan, and only when you ask for it. <code>scope task new --plan</code> — or
+<b>Review the plan first</b> in the New Task sheet — opens the task's thread in its driver's plan mode: the agent
+reads the code and writes its plan, and changes nothing until you approved the plan in the thread. The task waits
+in <b>Design</b>, its thread waiting for you. Without it the agent plans and builds in one go. Claude Code has a
+plan mode; a driver without one refuses the request, and so do attempts and missions, which run unattended.</p>
 <p>A task's <b>checks</b> are the commands that prove its work — what “done” means. Give them with the brief, or
 let the agent name them once it knows how the work is proved:</p>
 <pre><code>scope task new "fix the login redirect" --verify "pnpm test auth" --verify "pnpm build"
@@ -1375,6 +1380,7 @@ adding a fifth is a text edit, not a rebuild.</p>
   <tr><td><code>prompt</code></td><td>arguments appended when a thread starts with an initial prompt, e.g. <code>["{prompt}"]</code></td></tr>
   <tr><td><code>addDir</code></td><td>arguments repeated for every other directory the thread should see, <code>{dir}</code> standing for it: each sandbox of a task of several repositories, whose threads start at the task root. <code>["--add-dir", "{dir}"]</code> for Claude Code. They come after the prompt, on a launch and a resume alike, since a variadic flag before the prompt would take it for a directory. Absent, the thread sees its working directory only</td></tr>
   <tr><td><code>modelArgs</code></td><td>arguments appended when a thread is opened with a model, <code>{model}</code> standing for it: <code>["--model", "{model}"]</code> for Claude Code, Codex and Cursor. After <code>args</code> on a launch and after the <code>resume</code> argv on a resume, before the prompt. Absent, the driver takes no model: <code>--model</code> is refused and the menus offer none</td></tr>
+  <tr><td><code>planFirst</code></td><td>the whole argv of a fresh launch in the driver's plan mode — <code>["claude", "--permission-mode", "plan"]</code> — used for a task asked to <a href="tasks.html#stages">plan first</a>. It replaces <code>command</code> + <code>args</code> instead of adding to them, since a profile's own arguments may contradict it; the model and the prompt are still appended. Never used on a resume. Absent: the driver has no plan mode and such a task is refused</td></tr>
   <tr><td><code>models</code></td><td>the models the New Thread menus, the palette and Settings offer for this driver; any other name still goes through <i>Other Model…</i> or <code>--model</code></td></tr>
   <tr><td><code>adapter</code></td><td>which event adapter turns the tool's hooks into thread states</td></tr>
   <tr><td><code>icon</code></td><td>SF Symbol shown on sidebar rows and in menus</td></tr>

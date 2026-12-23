@@ -122,7 +122,7 @@ public enum LaunchError: Error, Sendable, Equatable {
 
 /// Turns a profile + context into a `LaunchPlan`, or a readable `LaunchError`.
 public enum LaunchPlanner {
-    /// Steps: pick the argv for `mode`, append the profile's `modelArgs` when `values.model` is set, expand
+    /// Steps: pick the argv for `mode` (the profile's `planFirst` argv on a fresh launch asked to plan first), append the profile's `modelArgs` when `values.model` is set, expand
     /// placeholders, append the profile's `addDir` argv once per entry of
     /// `additionalDirectories`, append `adapterArguments` (what the event
     /// adapter needs on the command line, e.g. `--settings <file>`; the same for a fresh launch and a
@@ -138,6 +138,7 @@ public enum LaunchPlanner {
         appVersion: String,
         adapterArguments: [String] = [],
         additionalDirectories: [String] = [],
+        planFirst: Bool = false,
         helpers: String? = nil,
         fileExists: (String) -> Bool = { directoryExists($0) }
     ) throws(LaunchError) -> LaunchPlan {
@@ -145,7 +146,8 @@ public enum LaunchPlanner {
         switch mode {
         case .launch:
             let promptArgv = values.prompt != nil ? (profile.prompt ?? []) : []
-            rawArgv = profile.argv([profile.command] + profile.args, model: values.model) + promptArgv
+            let base = planFirst && profile.acceptsPlanFirst ? (profile.planFirst ?? []) : [profile.command] + profile.args
+            rawArgv = profile.argv(base, model: values.model) + promptArgv
         case .resume:
             guard let resume = profile.resume, !resume.isEmpty, values.resumeID != nil else {
                 throw .resumeUnavailable

@@ -120,7 +120,7 @@ requires judgment. » (C, `/introduction`)
 |---|---|---|---|
 | 1 | Intention écrite | partiel | Le brief (`TaskRecord.prompt`), gardé et relisible ; l'issue GitHub en tête quand il y en a une. Pas de gabarit d'intention. |
 | 2 | Spec avant build, session distincte | absent | Un thread peut écrire une spec, rien ne l'organise. Proposé : une task « spec » dont le livrable devient le brief de la suivante. |
-| 3 | Le plan d'abord | partiel → livré | Le plan de l'agent est lu des hooks et montré (carte Plan) ; l'étape `Design` le rend visible, le fichier de contexte le demande. Arrêt pour relecture : proposé. |
+| 3 | Le plan d'abord | partiel → livré | Le plan de l'agent est lu des hooks et montré (carte Plan) ; l'étape `Design` le rend visible, le fichier de contexte le demande. Arrêt pour relecture sur demande : `scope task new --plan` (mode plan du driver). |
 | 4 | `CLAUDE.md` court et relu | couvert | Scope n'écrit jamais dans le fichier du dépôt ; le contexte de task va dans un compagnon. Le contexte rappelle « deux fois la même erreur → une règle ». |
 | 5 | Skills versionnés, garde-fou déterministe | couvert | Skills du dépôt copiés dans les sandboxes ; hooks git des sandboxes (`pre-commit`, `pre-push`). |
 | 6 | Sessions parallèles, un worktree chacune | couvert | C'est le modèle de Scope : task = worktrees, budget d'agents. |

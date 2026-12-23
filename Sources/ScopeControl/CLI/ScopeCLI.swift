@@ -204,6 +204,8 @@ public enum ScopeCLI {
                                     agents' task budget
       --models <a,b,c>              with --attempts: one model for all, or one per attempt
       --drivers <x,y,z>             with --attempts: one driver for all, or one per attempt
+      --plan                        the agent plans first: it edits nothing until you approved its plan in the
+                                    thread (drivers with a plan mode: Claude Code)
       --mission                     a mission: the prompt is a goal; the context file asks the agent to split it
                                     into milestones, one child task at a time, each validated before the next
       --dry-run                     print the proposal, create nothing
@@ -888,6 +890,7 @@ public enum ScopeCLI {
                 case "--no-thread": parameters.openThread = false
                 case "--no-setup": parameters.runSetup = false
                 case "--mission": parameters.mission = true
+                case "--plan", "--plan-first": parameters.plan = true
                 case "--verify", "--check": parameters.checks.append(try value())
                 default: return false
                 }
