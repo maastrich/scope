@@ -11,6 +11,21 @@ Entries are generated from [Conventional Commits](https://www.conventionalcommit
 Changes merged to `main` but not released yet: `git cliff --unreleased`.
 `scripts/release.sh` inserts the next version section below this one.
 
+## [0.39.0](https://github.com/maastrich/scope/releases/tag/v0.39.0) - 2026-12-23
+
+### Added
+
+- **tasks:** a task shows its stage and proves it is done with checks ([#143](https://github.com/maastrich/scope/pull/143)) by @maastrich
+- **tasks:** a task can ask its agent to plan first and wait for approval ([#144](https://github.com/maastrich/scope/pull/144)) by @maastrich
+- **tasks:** have a task reviewed by an agent that did not write it ([#145](https://github.com/maastrich/scope/pull/145)) by @maastrich
+- **summary:** merged work says how long it took and how often its checks failed ([#146](https://github.com/maastrich/scope/pull/146)) by @maastrich
+
+### Fixed
+
+- keep the inspector's content inside its width at every size ([#141](https://github.com/maastrich/scope/pull/141)) by @maastrich
+
+**Full Changelog**: https://github.com/maastrich/scope/compare/v0.38.2...v0.39.0
+
 ## [0.38.2](https://github.com/maastrich/scope/releases/tag/v0.38.2) - 2026-12-09
 
 ### Fixed
