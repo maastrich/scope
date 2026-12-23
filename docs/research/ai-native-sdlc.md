@@ -124,14 +124,14 @@ requires judgment. » (C, `/introduction`)
 | 4 | `CLAUDE.md` court et relu | couvert | Scope n'écrit jamais dans le fichier du dépôt ; le contexte de task va dans un compagnon. Le contexte rappelle « deux fois la même erreur → une règle ». |
 | 5 | Skills versionnés, garde-fou déterministe | couvert | Skills du dépôt copiés dans les sandboxes ; hooks git des sandboxes (`pre-commit`, `pre-push`). |
 | 6 | Sessions parallèles, un worktree chacune | couvert | C'est le modèle de Scope : task = worktrees, budget d'agents. |
-| 7 | Sous-agents spécialisés, vérificateur | partiel | Sous-agents montrés ; pas de vérificateur fourni. Voir 14. |
+| 7 | Sous-agents spécialisés, vérificateur | partiel → livré | Sous-agents montrés ; le vérificateur est le relecteur de `scope task review` (14). |
 | 8 | Le contexte est fini | couvert | Fichier de contexte court, `@task:` à la demande, jauge de contexte, compactions lues. |
 | 9 | Un moyen de vérifier | absent → livré | Checks d'une task, `scope task verify`. Avant : seulement les jalons d'une mission. |
 | 10 | La preuve, pas l'affirmation | absent → livré | Verdict et fin du log gardés sur le record, montrés dans l'inspecteur et `task show`. |
 | 11 | Cinq questions avant un run autonome | partiel → livré | « fini » : checks ; « que toucher » : sandbox et hooks ; « qui valide » : l'utilisateur au merge. « Ce qui l'arrête » : budgets d'agents, pas de plafond par task. |
 | 12 | Evals continues | absent | Hors périmètre d'une app locale. Les *attempts* (best-of-N) en sont la brique la plus proche. |
-| 13 | L'agent donne et reçoit des reviews | partiel | Reçoit : commentaires GitHub et commentaires de diff renvoyés au thread. Donne : proposé (14). |
-| 14 | Relecteur indépendant de l'auteur | absent | Proposé : `scope task review`, un thread neuf en lecture seule qui confronte le diff au brief et aux checks. |
+| 13 | L'agent donne et reçoit des reviews | partiel → livré | Reçoit : commentaires GitHub et commentaires de diff renvoyés au thread. Donne : `scope task review` (14). |
+| 14 | Relecteur indépendant de l'auteur | absent → livré | `scope task review` : un thread neuf qui confronte le diff au brief et aux checks, ne modifie rien et renvoie ses findings à l'auteur. La lecture seule est une consigne, pas un verrou. |
 | 15 | Les findings n'approuvent ni ne bloquent | couvert | Rien dans Scope n'approuve ; un check rouge ne bloque pas. |
 | 16 | Approbations en hooks | couvert | `AutomationPolicy` : chaque appel d'agent est permis, demandé ou refusé, avec la marche à suivre. |
 | 17 | Jusqu'à la porte de la prod | couvert | Push sur la branche par défaut refusé depuis une sandbox ; release « après demande ». |

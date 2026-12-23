@@ -424,6 +424,8 @@ public struct AutomationPolicy: Sendable, Equatable {
         case .taskShow(let params): "show the task “\(params.task)”"
         case .topicShow(let params): "show the topic " + (params.topic.map { "“\($0)”" } ?? "it orchestrates")
         case .configSet(let params): "set \(params.key) to \(params.value)"
+        case .threadNew(let params) where params.review == true:
+            "open a reviewer on " + (params.task.map { "the task “\($0)”" } ?? "its own task")
         case .threadNew(let params):
             "open a thread" + (params.scope.map { " in \($0)" } ?? "")
         case .taskNew(let params):

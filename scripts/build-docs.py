@@ -978,6 +978,12 @@ one command; the Plan card lists the checks with their state, the log of a failu
 from there, a failure is sent to the task's thread. Nothing is blocked by a failing check: it is what you read
 first, not a gate. <code>scope task remove check &lt;n&gt;</code> takes one out.</p>
 FIG_STAGES
+<p><code>scope task review</code> has the change read by an agent that did not write it. It opens a second thread
+in the task's sandbox, <b>Review</b>, with a context of its own: it reads the brief and the whole diff, looks for
+bugs, for what nothing proves and for what the brief did not ask, skips style, and changes nothing. Its findings —
+<i>Important</i> or <i>Nit</i>, each with a file, a line and the evidence — go to the task's thread, which fixes
+them. A finding neither approves nor blocks: that stays yours. The task's own agent is asked to open one before
+the pull request of a change that is more than trivial; it counts as a thread in the agents' budget.</p>
 
 <h2 id="missions">Missions</h2>
 <p>A <b>mission</b> is a task whose prompt is a goal too big for one task: <code>scope task new --mission</code>,
@@ -1472,6 +1478,7 @@ scope browser click &lt;ref&gt;           <span class="c"># click what read call
 scope browser type &lt;ref&gt; &lt;text&gt;     <span class="c"># type into a field (--clear, --submit)</span>
 scope browser wait|network          <span class="c"># until a --selector or --text shows, or the page is quiet; its requests</span>
 scope browser compare [/route]      <span class="c"># the route on the base branch's server and the task's, diffed (--before, --after)</span>
+scope task review [&lt;id|slug&gt;]        <span class="c"># have the change read by a second agent, which sends its findings to the task's thread (--focus, --driver, --model)</span>
 scope task verify [&lt;id|slug&gt;]        <span class="c"># run the task's checks and record the verdict (--add, --no-run); see <a href="tasks.html#stages">stages and checks</a></span>
 scope task milestone add|done [&lt;id|slug&gt;] … <span class="c"># a mission's milestones (--validate, --child); see <a href="tasks.html#missions">missions</a></span>
 scope schedule list|run [&lt;name&gt;]      <span class="c"># the scheduled prompts: next fire and last run; or fire one now</span>
@@ -1648,7 +1655,7 @@ Debug build answers <code>scope-debug://</code> instead.</p>
 <code>scope_thread_close</code>, <code>scope_task_new</code>, <code>scope_task_archive</code>,
 <code>scope_task_close</code>, <code>scope_task_restore</code>, <code>scope_task_rebase</code>, <code>scope_task_branch_add</code>,
 <code>scope_task_branch_list</code>, <code>scope_task_branch_remove</code>, <code>scope_task_remove</code>,
-<code>scope_task_sweep</code>, <code>scope_task_verify</code>, <code>scope_task_checkpoints</code>,
+<code>scope_task_sweep</code>, <code>scope_task_verify</code>, <code>scope_task_review</code>, <code>scope_task_checkpoints</code>,
 <code>scope_task_restore_checkpoint</code>, <code>scope_browser_open</code>, <code>scope_browser_read</code>,
 <code>scope_browser_screenshot</code>, <code>scope_browser_console</code>, <code>scope_browser_click</code>,
 <code>scope_browser_type</code>, <code>scope_browser_wait</code>, <code>scope_browser_network</code>,
